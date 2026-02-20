@@ -327,7 +327,7 @@ textarea{resize:none;line-height:1.8}
 .progress-bar{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:6px;max-width:360px}
 .progress-inner{height:100%;background:var(--accent);border-radius:2px;transition:width .5s}
 
-#relation-canvas{width:100%;height:360px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);display:block}
+
 </style>
 </head>
 <body>
@@ -457,14 +457,35 @@ textarea{resize:none;line-height:1.8}
         </div>
       </div>
       <div class="settings-section" id="settings-relation">
-        <h2>相関図</h2>
-        <p class="sub">キャラクター同士の関係を視覚化します</p>
-        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-          <button class="btn btn-sm" onclick="drawRelation()">🔄 更新</button>
-          <button class="btn btn-sm" onclick="openRelationModal()">＋ 関係追加</button>
+        <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
+          <button class="btn btn-sm rel-tab-btn active" id="reltab-graph" onclick="switchRelTab('graph',this)">🔗 相関図</button>
+          <button class="btn btn-sm rel-tab-btn" id="reltab-map" onclick="switchRelTab('map',this)">🗺️ 簡易マップ</button>
         </div>
-        <canvas id="relation-canvas"></canvas>
-        <div id="relation-list" style="margin-top:10px;display:flex;flex-direction:column;gap:5px"></div>
+
+        <!-- 相関図タブ -->
+        <div id="rel-panel-graph">
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-sm" onclick="initRelNodes();drawRelSvg()">🔄 位置リセット</button>
+            <button class="btn btn-sm btn-primary" onclick="openRelationModal()">＋ 関係追加</button>
+            <span style="font-size:11px;color:var(--text3)">人物をドラッグで移動できます</span>
+          </div>
+          <div id="relation-svg-wrap" style="position:relative;width:100%;height:380px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);overflow:hidden;user-select:none"></div>
+          <div id="relation-list" style="margin-top:10px;display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- マップタブ -->
+        <div id="rel-panel-map" style="display:none">
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-sm btn-primary" onclick="openMapItemModal()">＋ 場所を追加</button>
+            <button class="btn btn-sm" onclick="clearMapItems()">🗑️ 全削除</button>
+            <span style="font-size:11px;color:var(--text3)">場所をドラッグで移動できます</span>
+          </div>
+          <div id="map-canvas-wrap" style="position:relative;width:100%;height:480px;border:2px solid var(--border);border-radius:var(--r);background:var(--bg2);overflow:hidden;user-select:none">
+            <div id="map-grid" style="position:absolute;inset:0;background-image:radial-gradient(circle,var(--border) 1px,transparent 1px);background-size:30px 30px;pointer-events:none;opacity:.5"></div>
+            <div id="map-items-layer"></div>
+          </div>
+          <div id="map-item-list" style="margin-top:10px;display:flex;flex-direction:column;gap:5px"></div>
+        </div>
       </div>
       <div class="settings-section" id="settings-story">
         <h2>作品情報</h2>
@@ -582,18 +603,53 @@ textarea{resize:none;line-height:1.8}
   </div>
 </div>
 
-<!-- MODAL: 相関追加 -->
+<!-- MODAL: 相関追加/編集 -->
 <div class="modal-overlay" id="modal-relation">
   <div class="modal">
-    <h3>🔗 関係を追加</h3>
+    <h3 id="rel-modal-title">🔗 関係を追加</h3>
+    <input type="hidden" id="rel-edit-id" value="" />
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
       <div><div class="field-label" style="margin-bottom:4px">キャラクターA</div><select id="rel-a" class="field-val" style="width:100%;height:36px"></select></div>
-      <div><div class="field-label" style="margin-bottom:4px">関係の説明</div><input type="text" id="rel-desc" class="field-val" style="width:100%" placeholder="を守りたいと思っている" /></div>
+      <div><div class="field-label" style="margin-bottom:4px">関係の説明（A→B）</div><input type="text" id="rel-desc" class="field-val" style="width:100%" placeholder="を守りたいと思っている" /></div>
       <div><div class="field-label" style="margin-bottom:4px">キャラクターB</div><select id="rel-b" class="field-val" style="width:100%;height:36px"></select></div>
     </div>
     <div class="modal-actions">
+      <button class="btn btn-danger" id="rel-delete-btn" onclick="deleteRelation()" style="display:none;margin-right:auto">削除</button>
       <button class="btn" onclick="closeModal('modal-relation')">キャンセル</button>
-      <button class="btn btn-primary" onclick="saveRelation()">追加</button>
+      <button class="btn btn-primary" onclick="saveRelation()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: マップアイテム追加/編集 -->
+<div class="modal-overlay" id="modal-map-item">
+  <div class="modal">
+    <h3 id="map-item-modal-title">🗺️ 場所を追加</h3>
+    <input type="hidden" id="map-item-edit-id" value="" />
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <div><div class="field-label" style="margin-bottom:4px">場所名</div><input type="text" id="map-item-name" class="field-val" style="width:100%" placeholder="騎士団本部" /></div>
+      <div><div class="field-label" style="margin-bottom:4px">アイコン</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="map-icon-picker">
+          🏰🏯🏠🏕️⛪🏪🏛️🌲🌊🏔️🗡️🛡️🌹🔮💎🚪🗝️🌿🏹🎭
+        </div>
+        <input type="text" id="map-item-icon" class="field-val" style="width:80px;margin-top:6px;font-size:18px;text-align:center" placeholder="🏰" maxlength="2" />
+      </div>
+      <div><div class="field-label" style="margin-bottom:4px">メモ</div><input type="text" id="map-item-memo" class="field-val" style="width:100%" placeholder="アルドが所属する騎士団の本部" /></div>
+      <div><div class="field-label" style="margin-bottom:4px">色</div>
+        <div style="display:flex;gap:6px">
+          <button onclick="setMapColor('#f0e8e5')" style="width:24px;height:24px;background:#f0e8e5;border:2px solid var(--border);border-radius:50%;cursor:pointer"></button>
+          <button onclick="setMapColor('#e5eeea')" style="width:24px;height:24px;background:#e5eeea;border:2px solid var(--border);border-radius:50%;cursor:pointer"></button>
+          <button onclick="setMapColor('#e8e5f0')" style="width:24px;height:24px;background:#e8e5f0;border:2px solid var(--border);border-radius:50%;cursor:pointer"></button>
+          <button onclick="setMapColor('#f0ebe5')" style="width:24px;height:24px;background:#f0ebe5;border:2px solid var(--border);border-radius:50%;cursor:pointer"></button>
+          <button onclick="setMapColor('#e5e8f0')" style="width:24px;height:24px;background:#e5e8f0;border:2px solid var(--border);border-radius:50%;cursor:pointer"></button>
+          <input type="hidden" id="map-item-color" value="#f0e8e5" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="map-item-delete-btn" onclick="deleteMapItem()" style="display:none;margin-right:auto">削除</button>
+      <button class="btn" onclick="closeModal('modal-map-item')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMapItem()">保存</button>
     </div>
   </div>
 </div>
@@ -651,6 +707,7 @@ let state = {
   glossary:'', era:'中世〜近世', magic:'チートなし、魔法あり',
   storyTitle:'', storyTarget:'100000',
   storyTags:'BL, 異世界転生, 騎士団, ハンディキャップ, チートなし', storySite:'小説家になろう',
+  relNodePos:{}, mapItems:[],
 };
 
 // tag definition
@@ -809,6 +866,12 @@ function loadState(){
   // APIキーは別キーから復元
   const savedKey = localStorage.getItem('bl_api_key');
   if(savedKey) state.apiKey = savedKey;
+  // 旧データ互換: 必須フィールドの保証
+  if(!state.relNodePos) state.relNodePos={};
+  if(!state.mapItems) state.mapItems=[];
+  if(!state.relations) state.relations=[];
+  if(!state.chapters) state.chapters=[];
+  if(!state.chars) state.chars=[];
 }
 function gatherFields(){
   const g = id => { const el=document.getElementById(id); return el?el.value:null; };
@@ -905,7 +968,7 @@ function switchSettings(s,btn){
   document.querySelectorAll('.settings-section').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.settings-nav-btn').forEach(t=>t.classList.remove('active'));
   document.getElementById('settings-'+s).classList.add('active'); btn.classList.add('active');
-  if(s==='relation') setTimeout(drawRelation,80);
+  if(s==='relation') setTimeout(()=>{ if(document.getElementById('rel-panel-graph')?.style.display!=='none') drawRelSvg(); else renderMap(); },80);
 }
 
 // ================================================
@@ -986,7 +1049,10 @@ function toggleSpSide(){
 
 window.addEventListener('resize',()=>{
   applyMobileLayout();
-  if(document.getElementById('settings-relation')?.classList.contains('active')) drawRelation();
+  if(document.getElementById('settings-relation')?.classList.contains('active')){
+    if(document.getElementById('rel-panel-graph')?.style.display!=='none') drawRelSvg();
+    else renderMap();
+  }
 });
 
 // ================================================
@@ -1472,48 +1538,312 @@ function clearChat(){state.chatHistory[state.chatMode]=[];renderChatMessages();}
 function chatKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
 
 // ================================================
-// RELATION
+// RELATION TAB
 // ================================================
+function switchRelTab(tab, btn){
+  document.getElementById('rel-panel-graph').style.display = tab==='graph'?'':'none';
+  document.getElementById('rel-panel-map').style.display  = tab==='map'?'':'none';
+  document.querySelectorAll('.rel-tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(tab==='graph') drawRelSvg();
+  if(tab==='map')   renderMap();
+}
+
+// ================================================
+// RELATION GRAPH (SVG + drag)
+// ================================================
+let _relDrag=null;
+
+function initRelNodes(){
+  const wrap=document.getElementById('relation-svg-wrap'); if(!wrap) return;
+  const W=wrap.offsetWidth||600, H=380;
+  const n=Math.max(state.chars.length,1);
+  state.relNodePos={};
+  state.chars.forEach((c,i)=>{
+    const a=(2*Math.PI*i/n)-Math.PI/2, r=Math.min(W,H)*0.32;
+    state.relNodePos[c.id]={x:W/2+r*Math.cos(a), y:H/2+r*Math.sin(a)};
+  });
+}
+
+function drawRelSvg(){
+  const wrap=document.getElementById('relation-svg-wrap'); if(!wrap) return;
+  const W=wrap.offsetWidth||600, H=380;
+  const dk=state.theme==='dark';
+
+  // 位置が未設定なら初期化
+  state.chars.forEach(c=>{ if(!state.relNodePos[c.id]) initRelNodes(); });
+
+  // SVG lines
+  let svgLines='';
+  state.relations.forEach((rel,ri)=>{
+    const a=state.relNodePos[rel.a], b=state.relNodePos[rel.b]; if(!a||!b) return;
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const col=dk?'#c48a7a66':'#8b5e5266';
+    // ノード半径分だけ端点を縮める（矢印がノードに埋まらないよう）
+    const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const r=36, ex2=b.x-dx/dist*r, ey2=b.y-dy/dist*r;
+    svgLines+=`<line x1="${a.x}" y1="${a.y}" x2="${ex2}" y2="${ey2}" stroke="${col}" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="${mx}" y="${my-8}" text-anchor="middle" font-size="11" fill="${dk?'#b0a89e':'#6b5f55'}" font-family="sans-serif"
+        style="cursor:pointer" onclick="editRelation(${ri})">${rel.desc} ✏️</text>`;
+  });
+
+  const arrowCol=dk?'#c48a7a':'#8b5e52';
+  const defs=`<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="${arrowCol}" opacity="0.7"/></marker></defs>`;
+  wrap.innerHTML=`<svg width="${W}" height="${H}" style="position:absolute;inset:0;pointer-events:none">${defs}${svgLines}</svg>`;
+
+  // 人物ノード (HTML div)
+  state.chars.forEach((c,ci)=>{
+    const pos=state.relNodePos[c.id]||{x:W/2,y:H/2};
+    const el=document.createElement('div');
+    el.dataset.cid=c.id;
+    el.style.cssText=`position:absolute;left:${pos.x-36}px;top:${pos.y-36}px;width:72px;text-align:center;cursor:grab;touch-action:none`;
+    el.innerHTML=`<div style="width:54px;height:54px;border-radius:50%;background:${dk?'#3a2a26':'#f0e8e5'};border:2px solid ${dk?'#c48a7a':'#8b5e52'};display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto">${c.emoji}</div>
+      <div style="font-size:11px;color:${dk?'#e8e0d8':'#2c2520'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name.split('（')[0]}</div>
+      <div style="font-size:10px;color:${dk?'#b0a89e':'#9a8e85'}">${c.role}</div>`;
+    // ドラッグ (mouse + touch)
+    const onStart=(ex,ey,isTouch)=>{
+      const rect=wrap.getBoundingClientRect();
+      const curPos=state.relNodePos[c.id]||{x:W/2,y:H/2};
+      // クリック位置とノード中心のオフセット（wrap相対）
+      _relDrag={cid:c.id, ox:curPos.x-(ex-rect.left), oy:curPos.y-(ey-rect.top)};
+      el.style.cursor='grabbing';
+      const onMove=ev=>{
+        const cx=isTouch?ev.touches[0].clientX:ev.clientX;
+        const cy=isTouch?ev.touches[0].clientY:ev.clientY;
+        const r=wrap.getBoundingClientRect();
+        const nx=Math.max(36,Math.min(W-36, (cx-r.left)+_relDrag.ox));
+        const ny=Math.max(36,Math.min(H-36, (cy-r.top) +_relDrag.oy));
+        state.relNodePos[_relDrag.cid]={x:nx,y:ny};
+        el.style.left=(nx-36)+'px'; el.style.top=(ny-36)+'px';
+        drawRelSvgLines(wrap,W,H,dk);
+      };
+      const onEnd=()=>{
+        _relDrag=null; el.style.cursor='grab';
+        document.removeEventListener(isTouch?'touchmove':'mousemove',onMove);
+        document.removeEventListener(isTouch?'touchend':'mouseup',onEnd);
+      };
+      document.addEventListener(isTouch?'touchmove':'mousemove',onMove,{passive:true});
+      document.addEventListener(isTouch?'touchend':'mouseup',onEnd);
+    };
+    el.addEventListener('mousedown',e=>{ e.preventDefault(); onStart(e.clientX,e.clientY,false); });
+    el.addEventListener('touchstart',e=>{ onStart(e.touches[0].clientX,e.touches[0].clientY,true); },{passive:true});
+    wrap.appendChild(el);
+  });
+
+  // 関係リスト
+  renderRelList();
+}
+
+function drawRelSvgLines(wrap,W,H,dk){
+  const svg=wrap.querySelector('svg'); if(!svg) return;
+  const arrowCol=dk?'#c48a7a':'#8b5e52';
+  const defs=`<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="${arrowCol}" opacity="0.7"/></marker></defs>`;
+  let lines='';
+  state.relations.forEach((rel,ri)=>{
+    const a=state.relNodePos[rel.a], b=state.relNodePos[rel.b]; if(!a||!b) return;
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const col=dk?'#c48a7a88':'#8b5e5288';
+    const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const r=36, ex=b.x-dx/dist*r, ey=b.y-dy/dist*r;
+    lines+=`<line x1="${a.x}" y1="${a.y}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="${mx}" y="${my-8}" text-anchor="middle" font-size="11" fill="${dk?'#b0a89e':'#6b5f55'}" font-family="sans-serif"
+        style="cursor:pointer" onclick="editRelation(${ri})">${rel.desc} ✏️</text>`;
+  });
+  svg.innerHTML=defs+lines;
+}
+
+function renderRelList(){
+  const con=document.getElementById('relation-list'); if(!con) return;
+  con.innerHTML='<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px">登録済みの関係</div>';
+  if(!state.relations.length){ con.innerHTML+='<div style="font-size:12px;color:var(--text3)">まだありません</div>'; return; }
+  state.relations.forEach((rel,i)=>{
+    const ca=state.chars.find(c=>c.id===rel.a), cb=state.chars.find(c=>c.id===rel.b);
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:12px';
+    d.innerHTML=`<span>${ca?.emoji||'?'} ${ca?.name?.split('（')[0]||'?'}</span>
+      <span style="color:var(--text3)">→ ${rel.desc} →</span>
+      <span>${cb?.emoji||'?'} ${cb?.name?.split('（')[0]||'?'}</span>
+      <button class="btn btn-xs" onclick="editRelation(${i})" style="margin-left:auto">✏️ 編集</button>`;
+    con.appendChild(d);
+  });
+}
+
 function openRelationModal(){
-  const a=document.getElementById('rel-a'),b=document.getElementById('rel-b');
   const opts=state.chars.map(c=>`<option value="${c.id}">${c.emoji} ${c.name.split('（')[0]}</option>`).join('');
-  a.innerHTML=opts; b.innerHTML=opts; if(state.chars[1]) b.value=state.chars[1].id;
+  document.getElementById('rel-a').innerHTML=opts;
+  document.getElementById('rel-b').innerHTML=opts;
+  if(state.chars[1]) document.getElementById('rel-b').value=state.chars[1].id;
+  document.getElementById('rel-desc').value='';
+  document.getElementById('rel-edit-id').value='';
+  document.getElementById('rel-modal-title').textContent='🔗 関係を追加';
+  document.getElementById('rel-delete-btn').style.display='none';
   document.getElementById('modal-relation').classList.add('open');
 }
+
+function editRelation(i){
+  const rel=state.relations[i]; if(!rel) return;
+  const opts=state.chars.map(c=>`<option value="${c.id}">${c.emoji} ${c.name.split('（')[0]}</option>`).join('');
+  document.getElementById('rel-a').innerHTML=opts;
+  document.getElementById('rel-b').innerHTML=opts;
+  document.getElementById('rel-a').value=rel.a;
+  document.getElementById('rel-b').value=rel.b;
+  document.getElementById('rel-desc').value=rel.desc;
+  document.getElementById('rel-edit-id').value=String(i);
+  document.getElementById('rel-modal-title').textContent='🔗 関係を編集';
+  document.getElementById('rel-delete-btn').style.display='inline-flex';
+  document.getElementById('modal-relation').classList.add('open');
+}
+
 function saveRelation(){
-  const a=document.getElementById('rel-a').value, b=document.getElementById('rel-b').value, desc=document.getElementById('rel-desc').value.trim();
+  const a=document.getElementById('rel-a').value, b=document.getElementById('rel-b').value;
+  const desc=document.getElementById('rel-desc').value.trim();
+  const editId=document.getElementById('rel-edit-id').value;
   if(!a||!b||!desc){notify('⚠️ すべて入力してください');return;}
-  state.relations.push({a,b,desc}); closeModal('modal-relation'); drawRelation();
+  if(editId!==''){
+    state.relations[parseInt(editId)]={a,b,desc};
+  } else {
+    state.relations.push({a,b,desc});
+  }
+  closeModal('modal-relation'); drawRelSvg();
 }
-function drawRelation(){
-  const canvas=document.getElementById('relation-canvas'); if(!canvas) return;
-  const ctx=canvas.getContext('2d'); const W=canvas.offsetWidth||600,H=360;
-  canvas.width=W; canvas.height=H;
+
+function deleteRelation(){
+  const i=parseInt(document.getElementById('rel-edit-id').value);
+  if(isNaN(i)||!confirm('この関係を削除しますか？')) return;
+  state.relations.splice(i,1); closeModal('modal-relation'); drawRelSvg();
+}
+
+// 旧API互換
+function drawRelation(){ drawRelSvg(); }
+
+// ================================================
+// MAP
+// ================================================
+let _mapDrag=null;
+
+function renderMap(){
+  const layer=document.getElementById('map-items-layer'); if(!layer) return;
+  layer.innerHTML='';
+  const wrap=document.getElementById('map-canvas-wrap');
   const dk=state.theme==='dark';
-  ctx.fillStyle=dk?'#2a2623':'#ffffff'; ctx.fillRect(0,0,W,H);
-  const nodes={}, n=Math.max(state.chars.length,1);
-  state.chars.forEach((c,i)=>{
-    const a=(2*Math.PI*i/n)-Math.PI/2, r=Math.min(W,H)*0.3;
-    nodes[c.id]={x:W/2+r*Math.cos(a),y:H/2+r*Math.sin(a),char:c};
+
+  state.mapItems.forEach((item,idx)=>{
+    const el=document.createElement('div');
+    el.style.cssText=`position:absolute;left:${item.x}px;top:${item.y}px;cursor:grab;touch-action:none;text-align:center;width:80px;margin-left:-40px;margin-top:-30px`;
+    el.innerHTML=`<div style="width:52px;height:52px;border-radius:10px;background:${item.color||'#f0e8e5'};border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto;box-shadow:0 2px 6px var(--shadow)">${item.icon||'📍'}</div>
+      <div style="font-size:11px;color:${dk?'#e8e0d8':'#2c2520'};margin-top:3px;font-weight:600;white-space:nowrap">${item.name}</div>
+      ${item.memo?`<div style="font-size:9px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px">${item.memo}</div>`:''}`;
+    el.ondblclick=()=>editMapItem(idx);
+    const onStart=(ex,ey,isTouch)=>{
+      const rect=wrap.getBoundingClientRect();
+      const mW=wrap.offsetWidth, mH=wrap.offsetHeight;
+      // クリック位置とアイコン中心のオフセット（wrap相対）
+      _mapDrag={idx, ox:item.x-(ex-rect.left), oy:item.y-(ey-rect.top)};
+      el.style.cursor='grabbing';
+      const W=mW, H=mH;
+      const onMove=ev=>{
+        const cx=isTouch?ev.touches[0].clientX:ev.clientX;
+        const cy=isTouch?ev.touches[0].clientY:ev.clientY;
+        const r=wrap.getBoundingClientRect();
+        const nx=Math.max(10,Math.min(W-10,(cx-r.left)+_mapDrag.ox));
+        const ny=Math.max(10,Math.min(H-10,(cy-r.top) +_mapDrag.oy));
+        state.mapItems[_mapDrag.idx].x=nx; state.mapItems[_mapDrag.idx].y=ny;
+        el.style.left=nx+'px'; el.style.top=ny+'px';
+      };
+      const onEnd=()=>{ _mapDrag=null; el.style.cursor='grab';
+        document.removeEventListener(isTouch?'touchmove':'mousemove',onMove);
+        document.removeEventListener(isTouch?'touchend':'mouseup',onEnd);
+      };
+      document.addEventListener(isTouch?'touchmove':'mousemove',onMove,{passive:true});
+      document.addEventListener(isTouch?'touchend':'mouseup',onEnd);
+    };
+    el.addEventListener('mousedown',e=>{ e.preventDefault(); onStart(e.clientX,e.clientY,false); });
+    el.addEventListener('touchstart',e=>{ onStart(e.touches[0].clientX,e.touches[0].clientY,true); },{passive:true});
+    layer.appendChild(el);
   });
-  ctx.font='11px "Zen Kaku Gothic New",sans-serif';
-  state.relations.forEach(rel=>{
-    const a=nodes[rel.a], b=nodes[rel.b]; if(!a||!b) return;
-    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
-    ctx.strokeStyle=dk?'#c48a7a55':'#8b5e5255'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle=dk?'#b0a89e':'#6b5f55'; ctx.textAlign='center'; ctx.fillText(rel.desc,(a.x+b.x)/2,(a.y+b.y)/2-6);
-  });
-  Object.values(nodes).forEach(nd=>{
-    ctx.beginPath(); ctx.arc(nd.x,nd.y,34,0,2*Math.PI);
-    ctx.fillStyle=dk?'#3a2a26':'#f0e8e5'; ctx.fill();
-    ctx.strokeStyle=dk?'#c48a7a':'#8b5e52'; ctx.lineWidth=2; ctx.stroke();
-    ctx.font='20px sans-serif'; ctx.textAlign='center'; ctx.fillText(nd.char.emoji,nd.x,nd.y+6);
-    ctx.font='11px "Zen Kaku Gothic New",sans-serif'; ctx.fillStyle=dk?'#e8e0d8':'#2c2520';
-    ctx.fillText(nd.char.name.split('（')[0],nd.x,nd.y+50);
-    ctx.font='10px sans-serif'; ctx.fillStyle=dk?'#b0a89e':'#9a8e85'; ctx.fillText(nd.char.role,nd.x,nd.y+63);
+
+  // マップアイテムリスト
+  const list=document.getElementById('map-item-list'); if(!list) return;
+  list.innerHTML='<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px">登録済みの場所</div>';
+  if(!state.mapItems.length){ list.innerHTML+='<div style="font-size:12px;color:var(--text3)">まだありません。＋場所を追加してください</div>'; return; }
+  state.mapItems.forEach((item,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:12px';
+    d.innerHTML=`<span style="font-size:18px">${item.icon}</span><span style="font-weight:600">${item.name}</span><span style="color:var(--text3)">${item.memo||''}</span>
+      <button class="btn btn-xs" onclick="editMapItem(${i})" style="margin-left:auto">✏️ 編集</button>`;
+    list.appendChild(d);
   });
 }
-window.addEventListener('resize',()=>{ if(document.getElementById('settings-relation')?.classList.contains('active')) drawRelation(); });
+
+let _mapEditColor='#f0e8e5';
+function setMapColor(c){ _mapEditColor=c; document.getElementById('map-item-color').value=c; }
+
+function openMapItemModal(){
+  document.getElementById('map-item-modal-title').textContent='🗺️ 場所を追加';
+  document.getElementById('map-item-edit-id').value='';
+  document.getElementById('map-item-name').value='';
+  document.getElementById('map-item-icon').value='🏰';
+  document.getElementById('map-item-memo').value='';
+  document.getElementById('map-item-delete-btn').style.display='none';
+  _mapEditColor='#f0e8e5';
+  document.getElementById('map-item-color').value='#f0e8e5';
+  document.getElementById('modal-map-item').classList.add('open');
+  // アイコンピッカー
+  const picker=document.getElementById('map-icon-picker');
+  picker.innerHTML='';
+  '🏰🏯🏠🏕️⛪🏪🏛️🌲🌊🏔️🗡️🛡️🌹🔮💎🚪🗝️🌿🏹🎭'.split(/(?=[\s\S])/u).filter(c=>c.trim()).forEach(ic=>{
+    const b=document.createElement('button');
+    b.textContent=ic; b.style.cssText='font-size:20px;background:none;border:none;cursor:pointer;padding:2px';
+    b.onclick=()=>{ document.getElementById('map-item-icon').value=ic; };
+    picker.appendChild(b);
+  });
+  document.getElementById('modal-map-item').classList.add('open');
+}
+
+function editMapItem(i){
+  const item=state.mapItems[i];
+  document.getElementById('map-item-modal-title').textContent='🗺️ 場所を編集';
+  document.getElementById('map-item-edit-id').value=String(i);
+  document.getElementById('map-item-name').value=item.name;
+  document.getElementById('map-item-icon').value=item.icon;
+  document.getElementById('map-item-memo').value=item.memo||'';
+  document.getElementById('map-item-delete-btn').style.display='inline-flex';
+  _mapEditColor=item.color||'#f0e8e5';
+  document.getElementById('map-item-color').value=_mapEditColor;
+  openMapItemModal();
+  document.getElementById('map-item-edit-id').value=String(i); // openが上書きするので再セット
+  document.getElementById('map-item-delete-btn').style.display='inline-flex';
+}
+
+function saveMapItem(){
+  const name=document.getElementById('map-item-name').value.trim();
+  const icon=document.getElementById('map-item-icon').value||'📍';
+  const memo=document.getElementById('map-item-memo').value.trim();
+  const color=document.getElementById('map-item-color').value||'#f0e8e5';
+  if(!name){notify('⚠️ 場所名を入力してください');return;}
+  const editId=document.getElementById('map-item-edit-id').value;
+  const wrap=document.getElementById('map-canvas-wrap');
+  const W=wrap?wrap.offsetWidth:400, H=wrap?wrap.offsetHeight:480;
+  if(editId!==''){
+    const item=state.mapItems[parseInt(editId)];
+    Object.assign(item,{name,icon,memo,color});
+  } else {
+    state.mapItems.push({id:'m'+Date.now(),name,icon,memo,color,x:W/2+Math.random()*80-40,y:H/2+Math.random()*80-40});
+  }
+  closeModal('modal-map-item'); renderMap();
+}
+
+function deleteMapItem(){
+  const i=parseInt(document.getElementById('map-item-edit-id').value);
+  if(isNaN(i)||!confirm('この場所を削除しますか？')) return;
+  state.mapItems.splice(i,1); closeModal('modal-map-item'); renderMap();
+}
+
+function clearMapItems(){
+  if(!confirm('マップの場所を全て削除しますか？')) return;
+  state.mapItems=[]; renderMap();
+}
+
 
 // ================================================
 // MODAL / NOTIFY
