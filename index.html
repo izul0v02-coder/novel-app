@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>紡ぎ手 — BL小説執筆支援</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
 
@@ -76,6 +77,9 @@ textarea{resize:none;line-height:1.8}
 .modal h3{font-size:15px;font-weight:700;margin-bottom:12px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 
+.dict-sug-item:hover{background:var(--accent-light)!important;color:var(--accent)!important}
+.regen-type-btn{border-radius:12px!important;font-size:11px!important}
+.regen-type-btn.active{background:var(--accent-light)!important;color:var(--accent)!important;border-color:var(--accent)!important}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
@@ -178,6 +182,7 @@ textarea{resize:none;line-height:1.8}
 
 /* EDITOR */
 .editor-layout{display:flex;flex:1;overflow:hidden}
+.editor-main{display:flex;flex-direction:column;flex:1;overflow:hidden;border-right:1px solid var(--border)}
 
 .chapter-tree{width:200px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface2)}
 .chapter-tree-header{padding:10px 10px 6px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
@@ -224,7 +229,7 @@ textarea{resize:none;line-height:1.8}
 .ai-option{padding:9px 11px;border:1px solid var(--border);border-radius:var(--r2);background:var(--surface);cursor:pointer;transition:all var(--t);font-size:12px;line-height:1.7}
 .ai-option:hover{border-color:var(--accent2);background:var(--accent-light)}
 .ai-option.selected{border-color:var(--accent);background:var(--accent-light)}
-.ai-result-box{padding:10px;background:var(--bg2);border-radius:var(--r2);font-size:12px;line-height:1.9;white-space:pre-wrap;border-left:3px solid var(--accent);max-height:300px;overflow-y:auto}
+.ai-result-legacy{padding:10px;background:var(--bg2);border-radius:var(--r2);font-size:12px;line-height:1.9;white-space:pre-wrap;border-left:3px solid var(--accent);max-height:300px;overflow-y:auto}
 
 /* SETTINGS */
 .settings-layout{display:flex;flex:1;overflow:hidden}
@@ -378,10 +383,12 @@ textarea{resize:none;line-height:1.8}
     </div>
     <div class="editor-main">
       <div class="editor-toolbar">
-        <button class="btn btn-sm" onclick="generateOpening()">🪄 書き出し生成</button>
-        <button class="btn btn-sm" onclick="proofread()">🔍 文章添削</button>
-        <button class="btn btn-sm" onclick="proposeNext()">✨ 展開提案</button>
-        <button class="btn btn-sm" onclick="showBulletsInput()">📋 箇条書き→文章</button>
+        <button class="btn btn-sm" onclick="generateOpening()"><i class="fa-solid fa-pen-nib"></i> 書き出し生成</button>
+        <button class="btn btn-sm" onclick="proofread()"><i class="fa-solid fa-magnifying-glass"></i> 文章添削</button>
+        <button class="btn btn-sm" onclick="proposeNext()"><i class="fa-solid fa-star"></i> 展開提案</button>
+        <button class="btn btn-sm" onclick="showBulletsInput()"><i class="fa-solid fa-list"></i> 箇条書き→文章</button>
+        <button class="btn btn-sm" onclick="openReplaceModal()"><i class="fa-solid fa-arrows-rotate"></i> 一括置換</button>
+        <button class="btn btn-sm" onclick="magicRewrite()" title="テキストを選択してから押してください"><i class="fa-solid fa-wand-magic-sparkles"></i> 文章マジック</button>
         <span class="wc-bar" id="wc-total">0 文字</span>
       </div>
       <div class="ep-meta-bar">
@@ -390,7 +397,10 @@ textarea{resize:none;line-height:1.8}
         <input id="ep-title-inp" placeholder="話タイトル" oninput="updateEpTitle(this.value)" />
         <span class="wc-bar" id="wc-ep">0 文字</span>
       </div>
-      <textarea class="main-editor" id="main-editor" placeholder="左の目次から話を選択、または章・話を追加してください" oninput="onEditorInput(this)"></textarea>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column">
+        <textarea class="main-editor" id="main-editor" placeholder="左の目次から話を選択、または章・話を追加してください" oninput="onEditorInput(this)" onkeydown="dictKeydown(event)" onkeyup="dictCheck(event)"></textarea>
+        <div id="dict-suggest" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);box-shadow:0 4px 16px var(--shadow2);z-index:200;min-width:180px;max-height:200px;overflow-y:auto;font-size:13px"></div>
+      </div>
       <!-- スマホ用：AI支援パネルトグル（PCでは非表示） -->
       <div class="sp-side-toggle" id="sp-side-toggle" onclick="toggleSpSide()">
         <span class="sp-tree-label">🤖 AI支援パネル</span>
@@ -399,13 +409,55 @@ textarea{resize:none;line-height:1.8}
     </div>
     <div class="editor-side">
       <div class="side-tabs">
-        <button class="side-tab active" onclick="switchSide('ai',this)">🤖 AI</button>
-        <button class="side-tab" onclick="switchSide('chars',this)">👥 キャラ</button>
-        <button class="side-tab" onclick="switchSide('world',this)">🌍 世界観</button>
+        <button class="side-tab active" onclick="switchSide('ai',this)"><i class="fa-solid fa-robot"></i> AI</button>
+        <button class="side-tab" onclick="switchSide('chars',this)"><i class="fa-solid fa-users"></i> キャラ</button>
+        <button class="side-tab" onclick="switchSide('world',this)"><i class="fa-solid fa-earth-asia"></i> 世界観</button>
+        <button class="side-tab" onclick="switchSide('dict',this)"><i class="fa-solid fa-book"></i> 辞書</button>
       </div>
       <div class="side-panel active" id="side-ai">
-        <div id="ai-status" style="font-size:12px;color:var(--text3)">ツールバーからアクションを選んでください</div>
+        <div id="ai-status" style="font-size:12px;color:var(--text3);margin-bottom:6px">ツールバーからアクションを選んでください</div>
         <div id="ai-options"></div>
+
+        <!-- AI生成結果ボックス -->
+        <div id="ai-result-box" style="display:none;flex-direction:column;gap:0;border:1px solid var(--accent2);border-radius:var(--r);overflow:hidden;margin-top:6px">
+          <div style="background:var(--accent-light);padding:6px 10px;font-size:11px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:6px">
+            <span id="ai-result-label">AI生成結果</span>
+            <button class="btn-icon" style="margin-left:auto;font-size:12px;width:22px;height:22px" onclick="closeAIResult()" title="閉じる">✕</button>
+          </div>
+          <div id="ai-result-content" style="padding:10px;font-size:12px;line-height:1.9;white-space:pre-wrap;background:var(--surface);max-height:260px;overflow-y:auto"></div>
+          <!-- アクションバー -->
+          <div style="padding:8px 10px;background:var(--bg2);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;gap:5px">
+              <button class="btn btn-sm btn-primary" onclick="insertAIResult()">＋ 本文に追加</button>
+              <button class="btn btn-sm" onclick="openRegenPanel()">↺ 生成し直す</button>
+            </div>
+            <!-- 再生成パネル（折りたたみ） -->
+            <div id="regen-panel" style="display:none;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--border)">
+              <div style="font-size:11px;font-weight:700;color:var(--text2)">再生成方法を選択</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button class="btn btn-xs regen-type-btn active" onclick="selectRegenType('propose',this)"><i class="fa-solid fa-star"></i> 展開から選ぶ</button>
+                <button class="btn btn-xs regen-type-btn" onclick="selectRegenType('direction',this)"><i class="fa-solid fa-sliders"></i> 修正方向を指定</button>
+              </div>
+              <!-- 展開から選ぶ -->
+              <div id="regen-propose-area">
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px">展開の方向を選んでください</div>
+                <div id="regen-propose-opts" style="display:flex;flex-direction:column;gap:4px"></div>
+                <button class="btn btn-xs" style="margin-top:4px;width:100%" onclick="loadRegenProposals()">↺ 展開を再読み込み</button>
+              </div>
+              <!-- 修正方向を指定 -->
+              <div id="regen-direction-area" style="display:none;flex-direction:column;gap:5px">
+                <div style="font-size:11px;color:var(--text3)">修正タグを選んで方向を指定（複数選択可）</div>
+                <div id="regen-dir-tags" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+                <div style="display:flex;gap:5px">
+                  <input type="text" id="regen-dir-custom" placeholder="カスタム指示を追加" style="flex:1;padding:3px 7px;font-size:11px;border:1px solid var(--border);border-radius:var(--r2)" onkeydown="if(event.key==='Enter')addRegenDirTag()" />
+                  <button class="btn btn-xs" onclick="addRegenDirTag()">追加</button>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="executeRegen()">↺ この設定で再生成</button>
+            </div>
+          </div>
+        </div>
+
         <div id="ai-result"></div>
         <div id="bullets-area" style="display:none;flex-direction:column;gap:7px">
           <div class="section-title">箇条書き入力</div>
@@ -423,6 +475,16 @@ textarea{resize:none;line-height:1.8}
         <div class="section-title" style="margin-top:8px">あらすじ</div>
         <textarea id="synopsis-side" style="width:100%;min-height:80px;field-sizing:content;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--surface)" oninput="state.synopsis=this.value;syncField('synopsis-main',this.value)"></textarea>
       </div>
+      <div class="side-panel" id="side-dict">
+        <div class="section-title">専門用語辞書</div>
+        <p style="font-size:11px;color:var(--text3);margin-bottom:8px">入力中に登録ワードが候補として表示されます</p>
+        <div style="display:flex;gap:5px;margin-bottom:8px">
+          <input id="dict-new-word" type="text" placeholder="ワード（例：騎士団）" style="flex:1;padding:4px 8px;font-size:12px;border:1px solid var(--border);border-radius:var(--r2)" onkeydown="if(event.key==='Enter')addDictWord()" />
+          <button class="btn btn-sm btn-primary" onclick="addDictWord()">追加</button>
+        </div>
+        <button class="btn btn-xs" onclick="importDictFromSettings()" style="margin-bottom:8px;width:100%">⚡ キャラ・世界観から自動読み込み</button>
+        <div id="dict-list" style="display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 320px);overflow-y:auto"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -432,7 +494,7 @@ textarea{resize:none;line-height:1.8}
   <div class="settings-layout">
     <div class="settings-nav">
       <button class="settings-nav-btn active" onclick="switchSettings('chars',this)">👤 キャラクター</button>
-      <button class="settings-nav-btn" onclick="switchSettings('world',this)">🌍 世界観</button>
+      <button class="settings-nav-btn" onclick="switchSettings('world',this)"><i class="fa-solid fa-earth-asia"></i> 世界観</button>
       <button class="settings-nav-btn" onclick="switchSettings('relation',this)">🔗 相関図</button>
       <button class="settings-nav-btn" onclick="switchSettings('story',this)">📖 作品情報</button>
     </div>
@@ -663,6 +725,33 @@ textarea{resize:none;line-height:1.8}
   </div>
 </div>
 
+<!-- MODAL: 一括置換 -->
+<div class="modal-overlay" id="modal-replace">
+  <div class="modal" style="width:420px">
+    <h3>🔍 一括置換</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+      <div>
+        <div class="field-label" style="margin-bottom:4px">検索ワード</div>
+        <input type="text" id="replace-from" class="field-val" style="width:100%" placeholder="例：アルド" />
+      </div>
+      <div>
+        <div class="field-label" style="margin-bottom:4px">置換後のワード</div>
+        <input type="text" id="replace-to" class="field-val" style="width:100%" placeholder="例：アルド・ヴァルツ" />
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="replace-all-eps" />
+        <label for="replace-all-eps" style="font-size:12px;color:var(--text2)">全話に適用（チェックなしは現在の話のみ）</label>
+      </div>
+      <div id="replace-preview" style="font-size:12px;color:var(--text3);background:var(--bg2);padding:8px;border-radius:var(--r2);display:none"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="previewReplace()">プレビュー</button>
+      <button class="btn" onclick="closeModal('modal-replace')">キャンセル</button>
+      <button class="btn btn-primary" onclick="executeReplace()">置換実行</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ================================================
 // STATE
@@ -708,6 +797,7 @@ let state = {
   storyTitle:'', storyTarget:'100000',
   storyTags:'BL, 異世界転生, 騎士団, ハンディキャップ, チートなし', storySite:'小説家になろう',
   relNodePos:{}, mapItems:[],
+  dict:[], // 専門用語辞書
 };
 
 // tag definition
@@ -869,6 +959,7 @@ function loadState(){
   // 旧データ互換: 必須フィールドの保証
   if(!state.relNodePos) state.relNodePos={};
   if(!state.mapItems) state.mapItems=[];
+  if(!state.dict) state.dict=[];
   if(!state.relations) state.relations=[];
   if(!state.chapters) state.chapters=[];
   if(!state.chars) state.chars=[];
@@ -908,6 +999,7 @@ window.onload=()=>{
   }
   // スマホ用モバイルUI初期化
   initMobileUI();
+  renderDictList();
   // クラウド自動同期チェック
   autoSyncOnLoad();
   // 定期保存（ローカル + 5分ごとにクラウド）
@@ -1203,18 +1295,141 @@ function getEpText(){ const f=findEp(state.currentEpId); return f?f.ep.content||
 // ================================================
 // AI FEATURES
 // ================================================
-function setAIS(msg,spin=false){ document.getElementById('ai-status').innerHTML=spin?`<span class="spin">⏳</span> ${msg}`:msg; }
+function setAIS(msg,spin=false){
+  document.getElementById('ai-status').innerHTML=spin?`<span class="spin">⏳</span> ${msg}`:msg;
+}
+
+// AI結果ボックス共通表示
+let _lastAICtx={type:'',proposal:'',directions:[],epTail:''};
+function showAIResult(text, label='AI生成結果'){
+  const box=document.getElementById('ai-result-box');
+  document.getElementById('ai-result-label').textContent=label;
+  document.getElementById('ai-result-content').textContent=text;
+  box.style.display='flex';
+  // 再生成パネルを閉じた状態に
+  document.getElementById('regen-panel').style.display='none';
+  // 「タブをAIに切り替え」
+  const tab=document.querySelector('.side-tab');
+  if(tab) switchSide('ai',tab);
+  document.querySelectorAll('.side-tab').forEach((t,i)=>{i===0?t.classList.add('active'):t.classList.remove('active');});
+  _lastAICtx.epTail=getEpText().slice(-600);
+}
+function closeAIResult(){
+  document.getElementById('ai-result-box').style.display='none';
+  document.getElementById('regen-panel').style.display='none';
+}
+function insertAIResult(){
+  const text=document.getElementById('ai-result-content').textContent;
+  const ed=document.getElementById('main-editor');
+  ed.value=(ed.value?ed.value+'\n\n':'')+text.trim();
+  onEditorInput(ed); notify('✅ 本文に追加しました');
+  closeAIResult();
+}
+
+// 再生成パネル
+let _regenType='propose';
+function openRegenPanel(){
+  const panel=document.getElementById('regen-panel');
+  const isOpen=panel.style.display==='flex';
+  panel.style.display=isOpen?'none':'flex';
+  if(!isOpen) loadRegenProposals();
+}
+function selectRegenType(type,btn){
+  _regenType=type;
+  document.querySelectorAll('.regen-type-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.getElementById('regen-propose-area').style.display=type==='propose'?'':'none';
+  document.getElementById('regen-direction-area').style.display=type==='direction'?'flex':'none';
+  if(type==='direction') renderRegenDirTags();
+}
+async function loadRegenProposals(){
+  const con=document.getElementById('regen-propose-opts');
+  con.innerHTML='<div style="font-size:11px;color:var(--text3)">読み込み中…</div>';
+  try{
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の展開アドバイザーです。`;
+    const r=await callClaude([{role:'user',content:`現在の本文の続きの展開を5つ提案してください。各展開は1行で番号付きリスト。\n本文末尾:\n${_lastAICtx.epTail||getEpText().slice(-400)||'（まだ本文なし）'}`}],sys,800);
+    const lines=r.split('\n').filter(l=>/^\d+/.test(l.trim())).map(l=>l.replace(/^\d+[.．、]\s*/,'').trim()).filter(Boolean);
+    con.innerHTML='';
+    lines.forEach(opt=>{
+      const d=document.createElement('div');
+      d.style.cssText='padding:5px 8px;font-size:11px;border:1px solid var(--border);border-radius:4px;cursor:pointer;background:var(--surface)';
+      d.textContent=opt;
+      d.onclick=()=>{con.querySelectorAll('div').forEach(x=>x.style.background='var(--surface)');d.style.background='var(--accent-light)';d.style.color='var(--accent)';_lastAICtx.proposal=opt;};
+      con.appendChild(d);
+    });
+  }catch(e){con.innerHTML=`<div style="font-size:11px;color:red">${e.message}</div>`;}
+}
+
+// 修正方向タグ
+const REGEN_DIR_PRESETS=['もっと感情的に','もっと簡潔に','セリフを増やす','地の文を増やす','テンポを上げる','テンポを落とす','甘さを増す','緊張感を高める','透の心理描写を増やす','アルドの行動描写を増やす'];
+let _regenDirSelected=new Set();
+function renderRegenDirTags(){
+  const con=document.getElementById('regen-dir-tags');
+  con.innerHTML='';
+  REGEN_DIR_PRESETS.forEach(tag=>{
+    const b=document.createElement('button');
+    b.className='btn btn-xs';
+    b.textContent=tag;
+    if(_regenDirSelected.has(tag)){b.style.background='var(--accent-light)';b.style.color='var(--accent)';b.style.borderColor='var(--accent)';}
+    b.onclick=()=>{
+      if(_regenDirSelected.has(tag)){_regenDirSelected.delete(tag);}else{_regenDirSelected.add(tag);}
+      renderRegenDirTags();
+    };
+    con.appendChild(b);
+  });
+  // カスタム追加済みタグ
+  (_lastAICtx.directions||[]).filter(d=>!REGEN_DIR_PRESETS.includes(d)).forEach(tag=>{
+    const b=document.createElement('button');
+    b.className='btn btn-xs';
+    b.style.cssText='background:var(--accent-light);color:var(--accent);border-color:var(--accent)';
+    b.innerHTML=`${tag} <span style="opacity:.6" onclick="removeRegenDirTag('${tag}')">✕</span>`;
+    _regenDirSelected.add(tag);
+    con.appendChild(b);
+  });
+}
+function addRegenDirTag(){
+  const inp=document.getElementById('regen-dir-custom');
+  const v=inp.value.trim(); if(!v) return;
+  if(!_lastAICtx.directions) _lastAICtx.directions=[];
+  if(!_lastAICtx.directions.includes(v)) _lastAICtx.directions.push(v);
+  _regenDirSelected.add(v);
+  inp.value=''; renderRegenDirTags();
+}
+function removeRegenDirTag(tag){
+  _regenDirSelected.delete(tag);
+  _lastAICtx.directions=(_lastAICtx.directions||[]).filter(d=>d!==tag);
+  renderRegenDirTags();
+}
+async function executeRegen(){
+  const type=_regenType;
+  let direction='';
+  if(type==='propose'){
+    direction=_lastAICtx.proposal;
+    if(!direction){notify('⚠️ 展開を選択してください');return;}
+  } else {
+    const dirs=[..._regenDirSelected];
+    if(!dirs.length){notify('⚠️ 修正方向を1つ以上選択してください');return;}
+    direction=dirs.join('・');
+  }
+  document.getElementById('regen-panel').style.display='none';
+  setAIS('↺ 再生成中…',true);
+  try{
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。`;
+    const r=await callClaude([{role:'user',content:`以下の方針で文章を生成し直してください（500〜700字）。\n方針: ${direction}\n\n本文の文脈:\n${_lastAICtx.epTail||getEpText().slice(-600)||'（まだ本文なし）'}`}],sys,2000);
+    showAIResult(r.trim(),'再生成結果');
+    setAIS('↺ 再生成完了');
+  }catch(e){setAIS('❌ '+e.message);}
+}
 
 async function generateOpening(){
-  setAIS('🪄 書き出しを生成中…',true);
+  setAIS('書き出しを生成中…',true);
   try{
     const sys=buildCtx()+`\n\nあなたはなろう系BL小説の執筆アシスタントです。上記の作品設定・キャラクター設定に完全に準拠して文章を生成してください。`;
     const txt=await callClaude([{role:'user',content:'この設定でなろう系BL小説の書き出し（400〜500字）を3パターン提案してください。各パターンは---で区切り、冒頭に「パターン1：〇〇な書き出し」と1行説明をつけてください。キャラクターの名前・設定・世界観を必ず反映させてください。'}],sys,2000);
     const opts=txt.split(/---+/).map(s=>s.trim()).filter(Boolean);
     renderAIOpts(opts,sel=>{
-      const ed=document.getElementById('main-editor');
-      ed.value=(ed.value?ed.value+'\n\n':'')+sel.replace(/^パターン\d+[^\n]*\n/,'').trim();
-      onEditorInput(ed); notify('✅ 書き出しを挿入しました');
+      const cleaned=sel.replace(/^パターン\d+[^\n]*\n/,'').trim();
+      _lastAICtx={type:'opening',proposal:'',directions:[],epTail:getEpText().slice(-600)};
+      showAIResult(cleaned,'書き出し');
     });
     setAIS('書き出しパターンを選択してください');
   }catch(e){setAIS('❌ '+e.message);}
@@ -1222,10 +1437,10 @@ async function generateOpening(){
 
 async function proofread(){
   const txt=getEpText(); if(!txt.trim()){notify('⚠️ 本文が空です');return;}
-  setAIS('🔍 添削中…',true);
+  setAIS('添削中…',true);
   try{
     const sys=buildCtx()+`\n\nあなたはなろう系BL小説の編集者です。キャラクターの名前・設定・口調を必ず守りながら添削してください。`;
-    const r=await callClaude([{role:'user',content:`以下の小説テキストを添削してください。日本語の自然さ・なろう系BLとしての読みやすさ・文体の統一感・キャラクターの設定との整合性を中心に。修正箇所と理由を示した後、【修正版】として全体の修正文を出してください。\n\n---\n${txt.slice(0,2000)}`}],sys,2000);
+    const r=await callClaude([{role:'user',content:`以下の小説テキストを添削してください。日本語の自然さ・なろう系BLとしての読みやすさ・文体の統一感・キャラクターの設定との整合性を中心に。修正箇所と理由を示した後、【修正版】として全体の修正文を出してください。\n\n---\n${txt.slice(0,2000)}`}],sys,2500);
     state.proofreadFixed=r;
     document.getElementById('proofread-result').textContent=r;
     document.getElementById('modal-proofread').classList.add('open');
@@ -1239,7 +1454,7 @@ function applyProofread(){
 }
 
 async function proposeNext(){
-  setAIS('✨ 展開を提案中…',true);
+  setAIS('展開を提案中…',true);
   try{
     const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の展開アドバイザーです。登場キャラクターの設定・関係性・現在の本文の流れを踏まえた展開を提案してください。`;
     const r=await callClaude([{role:'user',content:`現在の本文の続きとして自然な展開を5つ提案してください。各展開は1〜2行で番号付きリスト形式で。キャラクターの名前や関係性を具体的に盛り込んでください。\n\n現在の本文末尾:\n${getEpText().slice(-500)||'（まだ本文なし）'}`}],sys);
@@ -1259,18 +1474,19 @@ async function applyProposal(){
   const custom=document.getElementById('propose-custom').value.trim();
   const chosen=custom||state.selectedProposal;
   if(!chosen){notify('⚠️ 展開を選択またはカスタム入力してください');return;}
-  closeModal('modal-propose'); setAIS('📝 続きを生成中…',true);
+  closeModal('modal-propose'); setAIS('続きを生成中…',true);
   try{
     const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。キャラクターの名前・設定・口調・世界観を必ず守って続きを書いてください。`;
-    const r=await callClaude([{role:'user',content:`以下の展開方針で続きのシーン（500〜700字）を書いてください。キャラクターの設定・口調・世界観に完全に準拠してください。\n展開方針: ${chosen}\n\n現在の本文末尾:\n${getEpText().slice(-600)||'（まだ本文なし）'}`}],sys,2000);
-    const ed=document.getElementById('main-editor');
-    ed.value=(ed.value?ed.value+'\n\n':'')+r.trim();
-    onEditorInput(ed); setAIS('✅ 続きを挿入しました');
+    const r=await callClaude([{role:'user',content:`以下の展開方針で続きのシーン（500〜700字）を書いてください。\n展開方針: ${chosen}\n\n現在の本文末尾:\n${getEpText().slice(-600)||'（まだ本文なし）'}`}],sys,2000);
+    _lastAICtx={type:'continue',proposal:chosen,directions:[],epTail:getEpText().slice(-600)};
+    showAIResult(r.trim(),'続きの文章');
+    setAIS('続き生成完了');
   }catch(e){setAIS('❌ '+e.message);}
 }
 
 function showBulletsInput(){
-  switchSide('ai',document.querySelector('.side-tab'));
+  const tab=document.querySelector('.side-tab');
+  if(tab) switchSide('ai',tab);
   document.querySelectorAll('.side-tab').forEach((t,i)=>{i===0?t.classList.add('active'):t.classList.remove('active');});
   document.getElementById('bullets-area').style.display='flex';
   setAIS('箇条書きを入力して「文章を生成」を押してください');
@@ -1278,16 +1494,18 @@ function showBulletsInput(){
 async function runBullets(){
   const bl=document.getElementById('bullets-input').value.trim();
   if(!bl){notify('⚠️ 箇条書きを入力してください');return;}
-  setAIS('📝 文章を生成中…',true);
+  setAIS('文章を生成中…',true);
   try{
-    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。キャラクターの名前・設定・世界観を守って文章を生成してください。`;
-    const r=await callClaude([{role:'user',content:`以下の箇条書きをなろう系BL小説の地の文（三人称）に変換してください。キャラクターの設定・口調・世界観に準拠してください。\n\n${bl}`}],sys);
-    const div=document.getElementById('ai-result');
-    div._text=r.trim();
-    div.innerHTML=`<div class="ai-result-box">${r.trim()}</div><button class="btn btn-sm btn-primary" style="margin-top:7px" onclick="insertAIText(this)">本文に挿入</button>`;
-    setAIS('✅ 文章が生成されました');
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。`;
+    const r=await callClaude([{role:'user',content:`以下の箇条書きをなろう系BL小説の地の文（三人称）に変換してください。\n\n${bl}`}],sys);
+    _lastAICtx={type:'bullets',proposal:'',directions:[],epTail:getEpText().slice(-600)};
+    showAIResult(r.trim(),'箇条書き→文章');
+    document.getElementById('bullets-area').style.display='none';
+    setAIS('文章を生成しました');
   }catch(e){setAIS('❌ '+e.message);}
 }
+
+// 旧関数（互換）
 function insertAIText(btn){
   const t=btn.parentElement._text||'';
   const ed=document.getElementById('main-editor');
@@ -1299,6 +1517,61 @@ function renderAIOpts(opts,onClick){
     const d=document.createElement('div'); d.className='ai-option'; d.textContent=opt.slice(0,220);
     d.onclick=()=>onClick(opt); con.appendChild(d);
   });
+}
+
+// ================================================
+// 文章マジック（形容詞→動詞変換）
+// ================================================
+async function magicRewrite(){
+  const ta=document.getElementById('main-editor');
+  const start=ta.selectionStart, end=ta.selectionEnd;
+  const selected=ta.value.slice(start,end).trim();
+  if(!selected){notify('⚠️ 変換したい文章をドラッグで選択してから押してください');return;}
+  if(selected.length>400){notify('⚠️ 選択範囲が長すぎます（400字以内）');return;}
+  setAIS('文章マジックを適用中…',true);
+  // AIタブに切り替え
+  const tab=document.querySelector('.side-tab');
+  if(tab) switchSide('ai',tab);
+  document.querySelectorAll('.side-tab').forEach((t,i)=>{i===0?t.classList.add('active'):t.classList.remove('active');});
+  try{
+    const r=await callClaude([{role:'user',content:`以下の文章に「形容詞を動詞に変える」文章マジックを適用してください。
+
+テクニックの説明:
+・「悲しい」→「涙が溢れた」のように感情形容詞を身体動作（カメラで撮れる動き）に変換
+・「嬉しい」→「思わず二度見した」のように映像が浮かぶ表現に
+・評価語（すごい・よかった等）は具体的な事実動作に
+
+元の文:
+${selected}
+
+3パターンの変換案を出してください。各パターンは---で区切り、冒頭に「案1：〇〇な表現」と1行説明をつけてください。小説の地の文として自然な日本語で。`}],'あなたはなろう系BL小説の文章改善アシスタントです。'+buildCtx(),1200);
+    const opts=r.split(/---+/).map(s=>s.trim()).filter(Boolean);
+    // 結果ボックスに表示
+    const content=opts.map((o,i)=>`【案${i+1}】
+`+o.replace(/^案\d+[：:][^\n]*\n/,'')).join('\n\n---\n\n');
+    _lastAICtx={type:'magic',proposal:'',directions:[],epTail:ta.value,magicStart:start,magicEnd:end};
+    // 特殊：文章マジックは「選択範囲を置き換える」ボタンも用意
+    showAIResult(content,'文章マジック変換案');
+    // 結果ボックスのアクションを「選択範囲と置き換え」に変更
+    const insertBtn=document.querySelector('#ai-result-box button.btn-primary');
+    if(insertBtn){
+      insertBtn.textContent='選択範囲と置き換え（案1）';
+      insertBtn.onclick=()=>applyMagicResult(opts);
+    }
+    setAIS('変換案を選んでください');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+function applyMagicResult(opts){
+  // 案を選んで置き換え
+  const choices=opts.map((o,i)=>({label:`案${i+1}`,text:o.replace(/^案\d+[：:][^\n]*\n/,'').trim()}));
+  const labels=choices.map((c,i)=>`${i+1}: ${c.label}`).join('\n');
+  const num=parseInt(prompt(`どの案で置き換えますか？\n${labels}\n\n番号を入力:`));
+  if(isNaN(num)||num<1||num>choices.length) return;
+  const ta=document.getElementById('main-editor');
+  const ctx=_lastAICtx;
+  const newText=ta.value.slice(0,ctx.magicStart)+choices[num-1].text+ta.value.slice(ctx.magicEnd);
+  ta.value=newText; onEditorInput(ta);
+  closeAIResult(); notify(`✅ 案${num}で置き換えました`);
 }
 
 // ================================================
@@ -1864,6 +2137,250 @@ function clearMapItems(){
   state.mapItems=[]; renderMap();
 }
 
+
+// ================================================
+// 一括置換
+// ================================================
+function openReplaceModal(){
+  document.getElementById('replace-from').value='';
+  document.getElementById('replace-to').value='';
+  document.getElementById('replace-preview').style.display='none';
+  document.getElementById('replace-all-eps').checked=false;
+  document.getElementById('modal-replace').classList.add('open');
+}
+function previewReplace(){
+  const from=document.getElementById('replace-from').value.trim();
+  const to=document.getElementById('replace-to').value.trim();
+  const prev=document.getElementById('replace-preview');
+  if(!from){notify('⚠️ 検索ワードを入力してください');return;}
+  const allEps=document.getElementById('replace-all-eps').checked;
+  let count=0;
+  if(allEps){
+    state.chapters.forEach(ch=>ch.episodes.forEach(ep=>{
+      const m=(ep.content||'').match(new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'));
+      if(m) count+=m.length;
+    }));
+  } else {
+    const f=findEp(state.currentEpId);
+    if(f){
+      const m=(f.ep.content||'').match(new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'));
+      if(m) count=m.length;
+    }
+  }
+  prev.style.display='block';
+  prev.textContent=count>0?`「${from}」が${count}件見つかりました → 「${to}」に置換されます`:`「${from}」は見つかりませんでした`;
+}
+function executeReplace(){
+  const from=document.getElementById('replace-from').value.trim();
+  const to=document.getElementById('replace-to').value.trim();
+  if(!from){notify('⚠️ 検索ワードを入力してください');return;}
+  const re=new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+  const allEps=document.getElementById('replace-all-eps').checked;
+  let count=0;
+  if(allEps){
+    state.chapters.forEach(ch=>ch.episodes.forEach(ep=>{
+      const orig=ep.content||'';
+      const replaced=orig.replace(re,to);
+      const m=orig.match(re); if(m) count+=m.length;
+      ep.content=replaced; ep.wordCount=replaced.replace(/\s/g,'').length;
+    }));
+    loadCurrentEp();
+  } else {
+    const f=findEp(state.currentEpId); if(!f){notify('⚠️ 話が選択されていません');return;}
+    const orig=f.ep.content||'';
+    const m=orig.match(re); if(m) count=m.length;
+    f.ep.content=orig.replace(re,to);
+    f.ep.wordCount=f.ep.content.replace(/\s/g,'').length;
+    document.getElementById('main-editor').value=f.ep.content;
+    updateEpWC(f.ep.content);
+  }
+  closeModal('modal-replace');
+  notify(count>0?`✅ ${count}件を置換しました`:'置換対象が見つかりませんでした');
+  updateProgress();
+}
+
+// ================================================
+// 専門用語辞書
+// ================================================
+let _dictSuggestIdx=-1;
+let _dictSuggestWords=[];
+
+function getDictWords(){
+  // state.dictの手動登録ワード
+  return (state.dict||[]).map(d=>d.word);
+}
+
+function addDictWord(){
+  const inp=document.getElementById('dict-new-word');
+  const word=inp.value.trim(); if(!word) return;
+  if(!(state.dict||[]).some(d=>d.word===word)){
+    if(!state.dict) state.dict=[];
+    state.dict.push({word,src:'manual'});
+    renderDictList();
+    notify('📖 辞書に追加: '+word);
+  }
+  inp.value='';
+}
+
+function deleteDictWord(word){
+  state.dict=(state.dict||[]).filter(d=>d.word!==word);
+  renderDictList();
+}
+
+function editDictWord(word){
+  const newWord=prompt('ワードを編集',word); if(!newWord||newWord===word) return;
+  const d=(state.dict||[]).find(x=>x.word===word);
+  if(d){ d.word=newWord.trim(); renderDictList(); }
+}
+
+function importDictFromSettings(){
+  const imported=[];
+  // キャラクター名（読み仮名含む）
+  state.chars.forEach(c=>{
+    const names=c.name.split(/[（(]/);
+    names.forEach(n=>{
+      const w=n.replace(/[）)]/g,'').trim();
+      if(w&&w.length>1&&!(state.dict||[]).some(d=>d.word===w)){
+        imported.push({word:w,src:'char'});
+      }
+    });
+  });
+  // 世界観・用語集からの抽出（2文字以上の固有名詞っぽい語）
+  const worldText=state.worldMemo+' '+state.glossary+' '+state.era+' '+state.magic;
+  const matches=worldText.match(/[ァ-ヶー]{3,}|[一-龯々]{2,}/g)||[];
+  matches.forEach(w=>{
+    if(!(state.dict||[]).some(d=>d.word===w)&&!imported.some(d=>d.word===w)&&w.length>=2){
+      imported.push({word:w,src:'world'});
+    }
+  });
+  if(!state.dict) state.dict=[];
+  state.dict.push(...imported);
+  // 重複除去
+  state.dict=state.dict.filter((d,i,a)=>a.findIndex(x=>x.word===d.word)===i);
+  renderDictList();
+  notify(`⚡ ${imported.length}件を読み込みました`);
+}
+
+function renderDictList(){
+  const con=document.getElementById('dict-list'); if(!con) return;
+  con.innerHTML='';
+  if(!(state.dict||[]).length){
+    con.innerHTML='<div style="font-size:12px;color:var(--text3)">辞書が空です。ワードを追加するか「自動読み込み」を使ってください</div>';
+    return;
+  }
+  const srcLabel={manual:'手動','char':'キャラ',world:'世界観'};
+  (state.dict||[]).forEach(d=>{
+    const el=document.createElement('div');
+    el.style.cssText='display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--surface);border:1px solid var(--border);border-radius:5px;font-size:12px';
+    const src=srcLabel[d.src]||d.src;
+    el.innerHTML=`<span style="flex:1;font-weight:600">${d.word}</span>
+      <span style="font-size:10px;color:var(--text3);background:var(--bg2);padding:1px 5px;border-radius:10px">${src}</span>
+      <button class="btn-icon" style="width:22px;height:22px;font-size:11px" onclick="editDictWord('${d.word}')">✏️</button>
+      <button class="btn-icon" style="width:22px;height:22px;font-size:11px;color:var(--danger)" onclick="deleteDictWord('${d.word}')">✕</button>`;
+    con.appendChild(el);
+  });
+}
+
+// エディタ入力時に候補表示
+function dictCheck(e){
+  // 候補ナビ以外のキーで候補更新
+  if(['ArrowUp','ArrowDown','Enter','Escape','Tab'].includes(e.key)) return;
+  const ta=document.getElementById('main-editor');
+  const sug=document.getElementById('dict-suggest');
+  if(!ta||!sug) return;
+
+  const pos=ta.selectionStart;
+  const text=ta.value.substring(0,pos);
+  // カーソル直前の最大10文字を取得して辞書と前方一致
+  const recent=text.slice(-10);
+  const words=getDictWords();
+  const matched=words.filter(w=>{
+    // recentの末尾がwの先頭と一致するか（部分入力）
+    for(let len=Math.min(w.length-1,recent.length);len>=1;len--){
+      if(recent.endsWith(w.slice(0,len))&&w.length>len) return true;
+    }
+    return false;
+  });
+
+  if(!matched.length){ hideDictSuggest(); return; }
+
+  // 候補ポップアップの位置をカーソル位置に合わせる
+  const coords=getCaretCoords(ta,pos);
+  sug.style.display='block';
+  sug.style.left=coords.left+'px';
+  sug.style.top=(coords.top+20)+'px';
+  _dictSuggestWords=matched;
+  _dictSuggestIdx=-1;
+  sug.innerHTML=matched.map((w,i)=>
+    `<div class="dict-sug-item" data-word="${w}" onmousedown="insertDictWord('${w}')" style="padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--border)">${w}</div>`
+  ).join('');
+}
+
+function dictKeydown(e){
+  const sug=document.getElementById('dict-suggest');
+  if(!sug||sug.style.display==='none') return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); _dictSuggestIdx=Math.min(_dictSuggestIdx+1,_dictSuggestWords.length-1); highlightSuggest(); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); _dictSuggestIdx=Math.max(_dictSuggestIdx-1,0); highlightSuggest(); }
+  else if(e.key==='Enter'||e.key==='Tab'){
+    if(_dictSuggestIdx>=0){ e.preventDefault(); insertDictWord(_dictSuggestWords[_dictSuggestIdx]); }
+    else { hideDictSuggest(); }
+  }
+  else if(e.key==='Escape'){ hideDictSuggest(); }
+}
+
+function highlightSuggest(){
+  document.querySelectorAll('.dict-sug-item').forEach((el,i)=>{
+    el.style.background=i===_dictSuggestIdx?'var(--accent-light)':'';
+    el.style.color=i===_dictSuggestIdx?'var(--accent)':'';
+  });
+}
+
+function insertDictWord(word){
+  const ta=document.getElementById('main-editor');
+  const pos=ta.selectionStart;
+  const text=ta.value;
+  // カーソル直前の入力済み部分を特定して置換
+  const recent=text.slice(Math.max(0,pos-word.length+1),pos);
+  let replaceLen=0;
+  for(let len=Math.min(word.length-1,recent.length);len>=1;len--){
+    if(recent.endsWith(word.slice(0,len))){ replaceLen=len; break; }
+  }
+  const newText=text.slice(0,pos-replaceLen)+word+text.slice(pos);
+  ta.value=newText;
+  ta.selectionStart=ta.selectionEnd=pos-replaceLen+word.length;
+  onEditorInput(ta);
+  hideDictSuggest();
+  ta.focus();
+}
+
+function hideDictSuggest(){
+  const sug=document.getElementById('dict-suggest');
+  if(sug){ sug.style.display='none'; _dictSuggestWords=[]; _dictSuggestIdx=-1; }
+}
+
+// テキストエリアのカーソル座標を取得（ミラー方式）
+function getCaretCoords(ta,pos){
+  const mirror=document.createElement('div');
+  const style=window.getComputedStyle(ta);
+  ['font','fontSize','fontFamily','fontWeight','letterSpacing','lineHeight','padding','border','boxSizing','whiteSpace','wordWrap','width'].forEach(p=>{
+    mirror.style[p]=style[p];
+  });
+  mirror.style.position='absolute'; mirror.style.visibility='hidden'; mirror.style.top='0'; mirror.style.left='0';
+  mirror.style.whiteSpace='pre-wrap'; mirror.style.wordWrap='break-word';
+  const text=ta.value.substring(0,pos);
+  mirror.textContent=text;
+  const span=document.createElement('span'); span.textContent='|'; mirror.appendChild(span);
+  document.body.appendChild(mirror);
+  const rect=span.getBoundingClientRect();
+  const taRect=ta.getBoundingClientRect();
+  document.body.removeChild(mirror);
+  return {left:rect.left-taRect.left+ta.scrollLeft, top:rect.top-taRect.top+ta.scrollTop};
+}
+
+// エディタ以外クリックで候補を閉じる
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#main-editor')&&!e.target.closest('#dict-suggest')) hideDictSuggest();
+});
 
 // ================================================
 // MODAL / NOTIFY
