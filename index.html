@@ -341,23 +341,23 @@ textarea{resize:none;line-height:1.8}
 <div class="header">
   <div class="logo">紡ぎ手 <span>BL小説執筆支援</span></div>
   <nav class="nav-tabs">
-    <button class="nav-tab active" onclick="switchTab('editor',this)">✏️ エディタ</button>
-    <button class="nav-tab" onclick="switchTab('settings',this)">⚙️ 設定・メモ</button>
-    <button class="nav-tab" onclick="switchTab('plot',this)">📌 展開メモ</button>
-    <button class="nav-tab" onclick="switchTab('draft',this)">📝 下書き</button>
-    <button class="nav-tab" onclick="switchTab('chat',this)">💬 チャット</button>
+    <button class="nav-tab active" onclick="switchTab('editor',this)"><i class="fa-solid fa-pen-to-square"></i> エディタ</button>
+    <button class="nav-tab" onclick="switchTab('settings',this)"><i class="fa-solid fa-gear"></i> 設定・メモ</button>
+    <button class="nav-tab" onclick="switchTab('plot',this)"><i class="fa-solid fa-thumbtack"></i> 展開メモ</button>
+    <button class="nav-tab" onclick="switchTab('draft',this)"><i class="fa-solid fa-file-pen"></i> 下書き</button>
+    <button class="nav-tab" onclick="switchTab('chat',this)"><i class="fa-solid fa-comments"></i> チャット</button>
   </nav>
   <div class="header-right">
     <span id="sync-status" style="font-size:10px;color:var(--text3);white-space:nowrap;display:none"></span>
-    <button class="btn-icon" onclick="toggleTheme()" id="theme-btn">🌙</button>
-    <button class="btn-icon" onclick="toggleApiBar()" title="APIキー管理" style="font-size:13px">🔑</button>
-    <button class="btn-icon" onclick="cloudSync()" title="クラウドに同期" id="sync-btn">☁️</button>
-    <button class="btn-icon" onclick="saveAll()" title="ローカル保存">💾</button>
+    <button class="btn-icon" onclick="toggleTheme()" id="theme-btn"><i class="fa-solid fa-moon"></i></button>
+    <button class="btn-icon" onclick="toggleApiBar()" title="APIキー管理" style="font-size:13px"><i class="fa-solid fa-key"></i></button>
+    <button class="btn-icon" onclick="cloudSync()" title="クラウドに同期" id="sync-btn"><i class="fa-solid fa-cloud"></i></button>
+    <button class="btn-icon" onclick="saveAll()" title="ローカル保存"><i class="fa-solid fa-floppy-disk"></i></button>
   </div>
 </div>
 
 <div class="api-bar" id="api-bar">
-  🔑 <span style="white-space:nowrap">Anthropic API Key（AI機能に必要・自動保存されます）</span>
+  <i class="fa-solid fa-key"></i> <span style="white-space:nowrap">Anthropic API Key（AI機能に必要・自動保存されます）</span>
   <input type="password" id="api-key-input" placeholder="sk-ant-..." />
   <button class="btn btn-sm btn-primary" onclick="setApiKey()">保存</button>
   <button class="btn-icon" onclick="document.getElementById('api-bar').style.display='none'" style="font-size:12px;color:var(--text3)">✕</button>
@@ -389,6 +389,9 @@ textarea{resize:none;line-height:1.8}
         <button class="btn btn-sm" onclick="showBulletsInput()"><i class="fa-solid fa-list"></i> 箇条書き→文章</button>
         <button class="btn btn-sm" onclick="openReplaceModal()"><i class="fa-solid fa-arrows-rotate"></i> 一括置換</button>
         <button class="btn btn-sm" onclick="magicRewrite()" title="テキストを選択してから押してください"><i class="fa-solid fa-wand-magic-sparkles"></i> 文章マジック</button>
+        <button class="btn btn-sm" onclick="reviewMode()"><i class="fa-solid fa-eye"></i> 推敲モード</button>
+        <button class="btn btn-sm" onclick="extractDialogue()"><i class="fa-solid fa-comments"></i> セリフ抽出</button>
+        <button class="btn btn-sm" onclick="tempoCheck()"><i class="fa-solid fa-chart-simple"></i> テンポ確認</button>
         <span class="wc-bar" id="wc-total">0 文字</span>
       </div>
       <div class="ep-meta-bar">
@@ -403,7 +406,7 @@ textarea{resize:none;line-height:1.8}
       </div>
       <!-- スマホ用：AI支援パネルトグル（PCでは非表示） -->
       <div class="sp-side-toggle" id="sp-side-toggle" onclick="toggleSpSide()">
-        <span class="sp-tree-label">🤖 AI支援パネル</span>
+        <span class="sp-tree-label"><i class="fa-solid fa-robot"></i> AI支援パネル</span>
         <span class="sp-side-arrow">▲</span>
       </div>
     </div>
@@ -482,7 +485,7 @@ textarea{resize:none;line-height:1.8}
           <input id="dict-new-word" type="text" placeholder="ワード（例：騎士団）" style="flex:1;padding:4px 8px;font-size:12px;border:1px solid var(--border);border-radius:var(--r2)" onkeydown="if(event.key==='Enter')addDictWord()" />
           <button class="btn btn-sm btn-primary" onclick="addDictWord()">追加</button>
         </div>
-        <button class="btn btn-xs" onclick="importDictFromSettings()" style="margin-bottom:8px;width:100%">⚡ キャラ・世界観から自動読み込み</button>
+        <button class="btn btn-xs" onclick="importDictFromSettings()" style="margin-bottom:8px;width:100%"><i class="fa-solid fa-bolt"></i> キャラ・世界観から自動読み込み</button>
         <div id="dict-list" style="display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 320px);overflow-y:auto"></div>
       </div>
     </div>
@@ -493,10 +496,10 @@ textarea{resize:none;line-height:1.8}
 <div class="panel" id="panel-settings">
   <div class="settings-layout">
     <div class="settings-nav">
-      <button class="settings-nav-btn active" onclick="switchSettings('chars',this)">👤 キャラクター</button>
+      <button class="settings-nav-btn active" onclick="switchSettings('chars',this)"><i class="fa-solid fa-user"></i> キャラクター</button>
       <button class="settings-nav-btn" onclick="switchSettings('world',this)"><i class="fa-solid fa-earth-asia"></i> 世界観</button>
-      <button class="settings-nav-btn" onclick="switchSettings('relation',this)">🔗 相関図</button>
-      <button class="settings-nav-btn" onclick="switchSettings('story',this)">📖 作品情報</button>
+      <button class="settings-nav-btn" onclick="switchSettings('relation',this)"><i class="fa-solid fa-diagram-project"></i> 相関図</button>
+      <button class="settings-nav-btn" onclick="switchSettings('story',this)"><i class="fa-solid fa-book"></i> 作品情報</button>
     </div>
     <div class="settings-content">
       <div class="settings-section active" id="settings-chars">
@@ -520,14 +523,14 @@ textarea{resize:none;line-height:1.8}
       </div>
       <div class="settings-section" id="settings-relation">
         <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
-          <button class="btn btn-sm rel-tab-btn active" id="reltab-graph" onclick="switchRelTab('graph',this)">🔗 相関図</button>
-          <button class="btn btn-sm rel-tab-btn" id="reltab-map" onclick="switchRelTab('map',this)">🗺️ 簡易マップ</button>
+          <button class="btn btn-sm rel-tab-btn active" id="reltab-graph" onclick="switchRelTab('graph',this)"><i class="fa-solid fa-diagram-project"></i> 相関図</button>
+          <button class="btn btn-sm rel-tab-btn" id="reltab-map" onclick="switchRelTab('map',this)"><i class="fa-solid fa-map"></i> 簡易マップ</button>
         </div>
 
         <!-- 相関図タブ -->
         <div id="rel-panel-graph">
           <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
-            <button class="btn btn-sm" onclick="initRelNodes();drawRelSvg()">🔄 位置リセット</button>
+            <button class="btn btn-sm" onclick="initRelNodes();drawRelSvg()"><i class="fa-solid fa-rotate"></i> 位置リセット</button>
             <button class="btn btn-sm btn-primary" onclick="openRelationModal()">＋ 関係追加</button>
             <span style="font-size:11px;color:var(--text3)">人物をドラッグで移動できます</span>
           </div>
@@ -539,7 +542,7 @@ textarea{resize:none;line-height:1.8}
         <div id="rel-panel-map" style="display:none">
           <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
             <button class="btn btn-sm btn-primary" onclick="openMapItemModal()">＋ 場所を追加</button>
-            <button class="btn btn-sm" onclick="clearMapItems()">🗑️ 全削除</button>
+            <button class="btn btn-sm" onclick="clearMapItems()"><i class="fa-solid fa-trash"></i> 全削除</button>
             <span style="font-size:11px;color:var(--text3)">場所をドラッグで移動できます</span>
           </div>
           <div id="map-canvas-wrap" style="position:relative;width:100%;height:480px;border:2px solid var(--border);border-radius:var(--r);background:var(--bg2);overflow:hidden;user-select:none">
@@ -582,7 +585,7 @@ textarea{resize:none;line-height:1.8}
     <button class="btn btn-sm" id="pf-must" onclick="setPlotFilter('must',this)">必須</button>
     <button class="btn btn-sm" id="pf-idea" onclick="setPlotFilter('idea',this)">アイデア</button>
     <button class="btn btn-sm" id="pf-done" onclick="setPlotFilter('done',this)">完了済み</button>
-    <button class="btn btn-sm" style="margin-left:auto" onclick="aiPlotIdeas()">🤖 AIアイデア提案</button>
+    <button class="btn btn-sm" style="margin-left:auto" onclick="aiPlotIdeas()"><i class="fa-solid fa-robot"></i> AIアイデア提案</button>
   </div>
   <div class="plot-list" id="plot-list"></div>
 </div>
@@ -598,7 +601,7 @@ textarea{resize:none;line-height:1.8}
       <div class="draft-list" id="draft-list"></div>
     </div>
     <div class="draft-main" id="draft-main">
-      <div class="draft-empty"><div class="icon">📝</div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>
+      <div class="draft-empty"><div class="icon"><i class="fa-solid fa-file-pen"></i></div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>
     </div>
   </div>
 </div>
@@ -608,17 +611,17 @@ textarea{resize:none;line-height:1.8}
   <div class="chat-layout">
     <div class="chat-sidebar">
       <div style="font-size:10px;font-weight:700;color:var(--text3);padding:2px 6px 6px;letter-spacing:.1em">モード</div>
-      <button class="chat-mode-btn active" onclick="switchChatMode('plot',this)">📖 展開相談</button>
+      <button class="chat-mode-btn active" onclick="switchChatMode('plot',this)"><i class="fa-solid fa-book-open"></i> 展開相談</button>
       <button class="chat-mode-btn" id="cm-char1" onclick="switchChatMode('char1',this)">壁打ち<br>受け</button>
       <button class="chat-mode-btn" id="cm-char2" onclick="switchChatMode('char2',this)">壁打ち<br>攻め</button>
       <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
-        <button class="btn btn-sm" style="width:100%" onclick="clearChat()">🗑️ クリア</button>
+        <button class="btn btn-sm" style="width:100%" onclick="clearChat()"><i class="fa-solid fa-trash"></i> クリア</button>
       </div>
     </div>
     <div class="chat-main">
-      <div class="chat-hdr" id="chat-hdr">📖 展開をAIと一緒に考えましょう</div>
+      <div class="chat-hdr" id="chat-hdr"><i class="fa-solid fa-book-open"></i> 展開をAIと一緒に考えましょう</div>
       <div class="chat-msgs" id="chat-msgs">
-        <div class="msg ai"><div class="msg-av">🤖</div><div class="msg-bubble">こんにちは！展開について一緒に考えましょう。どんなシーンを書きたいですか？</div></div>
+        <div class="msg ai"><div class="msg-av"><i class="fa-solid fa-robot"></i></div><div class="msg-bubble">こんにちは！展開について一緒に考えましょう。どんなシーンを書きたいですか？</div></div>
       </div>
       <div class="chat-input-area">
         <textarea class="chat-inp" id="chat-inp" placeholder="メッセージを入力… (Enterで送信、Shift+Enterで改行)" onkeydown="chatKeydown(event)"></textarea>
@@ -632,17 +635,17 @@ textarea{resize:none;line-height:1.8}
 
 <!-- ボトムナビ（スマホ用） -->
 <nav class="bottom-nav" id="bottom-nav">
-  <button class="bottom-nav-btn active" data-tab="editor" onclick="switchTabMobile('editor',this)"><span class="bn-icon">✏️</span><span class="bn-label">執筆</span></button>
-  <button class="bottom-nav-btn" data-tab="settings" onclick="switchTabMobile('settings',this)"><span class="bn-icon">⚙️</span><span class="bn-label">設定</span></button>
-  <button class="bottom-nav-btn" data-tab="plot" onclick="switchTabMobile('plot',this)"><span class="bn-icon">📌</span><span class="bn-label">展開</span></button>
-  <button class="bottom-nav-btn" data-tab="draft" onclick="switchTabMobile('draft',this)"><span class="bn-icon">📝</span><span class="bn-label">下書き</span></button>
-  <button class="bottom-nav-btn" data-tab="chat" onclick="switchTabMobile('chat',this)"><span class="bn-icon">💬</span><span class="bn-label">チャット</span></button>
+  <button class="bottom-nav-btn active" data-tab="editor" onclick="switchTabMobile('editor',this)"><span class="bn-icon"><i class="fa-solid fa-pen-to-square"></i></span><span class="bn-label">執筆</span></button>
+  <button class="bottom-nav-btn" data-tab="settings" onclick="switchTabMobile('settings',this)"><span class="bn-icon"><i class="fa-solid fa-gear"></i></span><span class="bn-label">設定</span></button>
+  <button class="bottom-nav-btn" data-tab="plot" onclick="switchTabMobile('plot',this)"><span class="bn-icon"><i class="fa-solid fa-thumbtack"></i></span><span class="bn-label">展開</span></button>
+  <button class="bottom-nav-btn" data-tab="draft" onclick="switchTabMobile('draft',this)"><span class="bn-icon"><i class="fa-solid fa-file-pen"></i></span><span class="bn-label">下書き</span></button>
+  <button class="bottom-nav-btn" data-tab="chat" onclick="switchTabMobile('chat',this)"><span class="bn-icon"><i class="fa-solid fa-comments"></i></span><span class="bn-label">チャット</span></button>
 </nav>
 
 <!-- MODAL: 展開提案 -->
 <div class="modal-overlay" id="modal-propose">
   <div class="modal">
-    <h3>✨ 次の展開を選んでください</h3>
+    <h3><i class="fa-solid fa-star"></i> 次の展開を選んでください</h3>
     <p style="font-size:12px;color:var(--text3);margin-bottom:12px">この後どのような方向に進めたいですか？</p>
     <div id="propose-opts" style="display:flex;flex-direction:column;gap:7px"></div>
     <div style="margin-top:10px"><textarea id="propose-custom" placeholder="またはカスタム展開を入力…" style="width:100%;min-height:55px;field-sizing:content;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--bg2)"></textarea></div>
@@ -656,7 +659,7 @@ textarea{resize:none;line-height:1.8}
 <!-- MODAL: 添削 -->
 <div class="modal-overlay" id="modal-proofread">
   <div class="modal" style="width:560px">
-    <h3>🔍 文章添削結果</h3>
+    <h3><i class="fa-solid fa-magnifying-glass"></i> 文章添削結果</h3>
     <div id="proofread-result" style="font-size:13px;line-height:1.85;white-space:pre-wrap;background:var(--bg2);padding:12px;border-radius:var(--r2);max-height:48vh;overflow-y:auto;margin-bottom:10px"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modal-proofread')">閉じる</button>
@@ -668,7 +671,7 @@ textarea{resize:none;line-height:1.8}
 <!-- MODAL: 相関追加/編集 -->
 <div class="modal-overlay" id="modal-relation">
   <div class="modal">
-    <h3 id="rel-modal-title">🔗 関係を追加</h3>
+    <h3 id="rel-modal-title"><i class="fa-solid fa-link"></i> 関係を追加</h3>
     <input type="hidden" id="rel-edit-id" value="" />
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
       <div><div class="field-label" style="margin-bottom:4px">キャラクターA</div><select id="rel-a" class="field-val" style="width:100%;height:36px"></select></div>
@@ -686,7 +689,7 @@ textarea{resize:none;line-height:1.8}
 <!-- MODAL: マップアイテム追加/編集 -->
 <div class="modal-overlay" id="modal-map-item">
   <div class="modal">
-    <h3 id="map-item-modal-title">🗺️ 場所を追加</h3>
+    <h3 id="map-item-modal-title"><i class="fa-solid fa-location-dot"></i> 場所を追加</h3>
     <input type="hidden" id="map-item-edit-id" value="" />
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
       <div><div class="field-label" style="margin-bottom:4px">場所名</div><input type="text" id="map-item-name" class="field-val" style="width:100%" placeholder="騎士団本部" /></div>
@@ -725,10 +728,52 @@ textarea{resize:none;line-height:1.8}
   </div>
 </div>
 
+<!-- MODAL: セリフ抽出 -->
+<div class="modal-overlay" id="modal-dialogue">
+  <div class="modal" style="width:560px;max-height:80vh;display:flex;flex-direction:column">
+    <h3><i class="fa-solid fa-comments"></i> セリフ抽出</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:10px">現在の話から会話文を一覧表示します</p>
+    <div id="dialogue-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px"></div>
+    <div class="modal-actions" style="margin-top:12px">
+      <span id="dialogue-count" style="font-size:12px;color:var(--text3);margin-right:auto"></span>
+      <button class="btn" onclick="closeModal('modal-dialogue')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: テンポ確認 -->
+<div class="modal-overlay" id="modal-tempo">
+  <div class="modal" style="width:600px;max-height:85vh;display:flex;flex-direction:column">
+    <h3><i class="fa-solid fa-chart-simple"></i> テンポ確認</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:8px">文の長さをビジュアル表示します。長い文が続くと重く、短い文が続くとテンポよくなります。</p>
+    <div style="display:flex;gap:12px;margin-bottom:8px;font-size:11px">
+      <span><span style="display:inline-block;width:12px;height:12px;background:#c8e6c9;border-radius:2px;vertical-align:middle"></span> 短文（〜20字）</span>
+      <span><span style="display:inline-block;width:12px;height:12px;background:#fff9c4;border-radius:2px;vertical-align:middle"></span> 中文（21〜50字）</span>
+      <span><span style="display:inline-block;width:12px;height:12px;background:#ffccbc;border-radius:2px;vertical-align:middle"></span> 長文（51字〜）</span>
+    </div>
+    <div id="tempo-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:4px"></div>
+    <div id="tempo-summary" style="margin-top:10px;padding:8px 12px;background:var(--bg2);border-radius:var(--r2);font-size:12px;color:var(--text2)"></div>
+    <div class="modal-actions" style="margin-top:8px">
+      <button class="btn" onclick="closeModal('modal-tempo')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 推敲モード -->
+<div class="modal-overlay" id="modal-review">
+  <div class="modal" style="width:600px;max-height:85vh;display:flex;flex-direction:column">
+    <h3><i class="fa-solid fa-eye"></i> 推敲モード — 読者目線のコメント</h3>
+    <div id="review-result" style="flex:1;overflow-y:auto;font-size:13px;line-height:1.9;white-space:pre-wrap;background:var(--bg2);padding:12px;border-radius:var(--r2);margin-bottom:10px"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-review')">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: 一括置換 -->
 <div class="modal-overlay" id="modal-replace">
   <div class="modal" style="width:420px">
-    <h3>🔍 一括置換</h3>
+    <h3><i class="fa-solid fa-arrows-rotate"></i> 一括置換</h3>
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
       <div>
         <div class="field-label" style="margin-bottom:4px">検索ワード</div>
@@ -855,7 +900,7 @@ async function cloudSync(){
     if(remoteData && remoteData.updatedAt && state.updatedAt &&
        new Date(remoteData.updatedAt) > new Date(state.updatedAt)){
       // クラウドの方が新しい → ダウンロード確認
-      if(confirm('☁️ クラウドにより新しいデータがあります。\n\n「OK」→ クラウドのデータを読み込む\n「キャンセル」→ 今のデータをアップロード')){
+      if(confirm('クラウドにより新しいデータがあります。\n\n「OK」→ クラウドのデータを読み込む\n「キャンセル」→ 今のデータをアップロード')){
         await downloadFromCloud(remoteData);
         return;
       }
@@ -863,9 +908,9 @@ async function cloudSync(){
     // アップロード
     await uploadToCloud();
   } catch(e){
-    notify('❌ 同期エラー: ' + e.message);
+    notify('<i class="fa-solid fa-circle-xmark"></i> 同期エラー: ' + e.message);
     setSyncStatus('同期失敗', 'var(--danger)');
-    btn.textContent = '☁️';
+    btn.innerHTML = '<i class="fa-solid fa-cloud"></i>';
   }
 }
 
@@ -876,9 +921,9 @@ async function uploadToCloud(){
   const res = await sbFetch('POST', { id: SB_ROW, data: saveData, updated_at: state.updatedAt });
   if(!res.ok) throw new Error('HTTP ' + res.status);
   localStorage.setItem('bl_novel_v4', JSON.stringify(state));
-  notify('☁️ クラウドに保存しました');
-  setSyncStatus('☁️ 同期済み ' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'}), 'var(--accent3)');
-  btn.textContent = '☁️';
+  notify('<i class="fa-solid fa-cloud"></i> クラウドに保存しました');
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 同期済み ' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'}), 'var(--accent3)');
+  btn.innerHTML = '<i class="fa-solid fa-cloud"></i>';
 }
 
 async function downloadFromCloud(data){
@@ -897,13 +942,13 @@ async function downloadFromCloud(data){
   loadCurrentEp();
   fillFields();
   updateChatButtons();
-  notify('☁️ クラウドからデータを読み込みました');
-  setSyncStatus('☁️ 同期済み', 'var(--accent3)');
-  btn.textContent = '☁️';
+  notify('<i class="fa-solid fa-cloud"></i> クラウドからデータを読み込みました');
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 同期済み', 'var(--accent3)');
+  btn.innerHTML = '<i class="fa-solid fa-cloud"></i>';
 }
 
 async function autoSyncOnLoad(){
-  setSyncStatus('☁️ 確認中…');
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 確認中…');
   try{
     const getRes = await sbFetch('GET');
     if(!getRes.ok) { setSyncStatus(''); return; }
@@ -929,10 +974,10 @@ async function autoSyncOnLoad(){
       loadCurrentEp();
       fillFields();
       updateChatButtons();
-      notify('☁️ 最新データをクラウドから読み込みました');
-      setSyncStatus('☁️ クラウドから読込済み', 'var(--accent3)');
+      notify('<i class="fa-solid fa-cloud"></i> 最新データをクラウドから読み込みました');
+      setSyncStatus('<i class="fa-solid fa-cloud"></i> クラウドから読込済み', 'var(--accent3)');
     } else {
-      setSyncStatus('☁️ 最新', 'var(--accent3)');
+      setSyncStatus('<i class="fa-solid fa-cloud"></i> 最新', 'var(--accent3)');
       setTimeout(()=>setSyncStatus(''),3000);
     }
   } catch(e){
@@ -947,7 +992,7 @@ function saveAll(){
   gatherFields();
   state.updatedAt = new Date().toISOString();
   localStorage.setItem('bl_novel_v4', JSON.stringify(state));
-  notify('💾 保存しました');
+  notify('<i class="fa-solid fa-floppy-disk"></i> 保存しました');
 }
 function loadState(){
   const raw = localStorage.getItem('bl_novel_v4');
@@ -1019,7 +1064,18 @@ function fillFields(){
 // THEME / TAB
 // ================================================
 function toggleTheme(){ state.theme=state.theme==='light'?'dark':'light'; applyTheme(); }
-function applyTheme(){ document.documentElement.setAttribute('data-theme',state.theme); document.getElementById('theme-btn').textContent=state.theme==='dark'?'☀️':'🌙'; }
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',state.theme);
+  const dk=state.theme==='dark';
+  // テーマボタン
+  const tb=document.getElementById('theme-btn');
+  if(tb) tb.innerHTML=dk?'<i class="fa-solid fa-sun"></i>':'<i class="fa-solid fa-moon"></i>';
+  // エディタ背景を強制更新（ブラウザキャッシュ回避）
+  const ed=document.getElementById('main-editor');
+  if(ed){ ed.style.background=''; void ed.offsetHeight; ed.style.background='var(--surface)'; ed.style.color='var(--text)'; }
+  // 相関図・マップを再描画
+  if(document.getElementById('rel-panel-graph')?.style.display!=='none') drawRelSvg();
+}
 
 function toggleApiBar(){
   const bar=document.getElementById('api-bar');
@@ -1158,7 +1214,7 @@ function setApiKey(){
     localStorage.setItem('bl_api_key', v);
   }
   document.getElementById('api-bar').style.display='none';
-  notify('✅ APIキーを保存しました（次回から自動入力されます）');
+  notify('<i class="fa-solid fa-check"></i> APIキーを保存しました（次回から自動入力されます）');
 }
 function clearApiKey(){
   state.apiKey='';
@@ -1168,7 +1224,7 @@ function clearApiKey(){
   notify('🗑️ APIキーを削除しました');
 }
 async function callClaude(messages,system='',maxTokens=1500){
-  if(!state.apiKey){ notify('⚠️ APIキーを設定してください'); throw new Error('no key'); }
+  if(!state.apiKey){ notify('<i class="fa-solid fa-triangle-exclamation"></i> APIキーを設定してください'); throw new Error('no key'); }
   const body={model:'claude-haiku-4-5-20251001',max_tokens:maxTokens,messages};
   if(system) body.system=system;
   const res=await fetch('https://api.anthropic.com/v1/messages',{
@@ -1322,7 +1378,7 @@ function insertAIResult(){
   const text=document.getElementById('ai-result-content').textContent;
   const ed=document.getElementById('main-editor');
   ed.value=(ed.value?ed.value+'\n\n':'')+text.trim();
-  onEditorInput(ed); notify('✅ 本文に追加しました');
+  onEditorInput(ed); notify('<i class="fa-solid fa-check"></i> 本文に追加しました');
   closeAIResult();
 }
 
@@ -1404,10 +1460,10 @@ async function executeRegen(){
   let direction='';
   if(type==='propose'){
     direction=_lastAICtx.proposal;
-    if(!direction){notify('⚠️ 展開を選択してください');return;}
+    if(!direction){notify('<i class="fa-solid fa-triangle-exclamation"></i> 展開を選択してください');return;}
   } else {
     const dirs=[..._regenDirSelected];
-    if(!dirs.length){notify('⚠️ 修正方向を1つ以上選択してください');return;}
+    if(!dirs.length){notify('<i class="fa-solid fa-triangle-exclamation"></i> 修正方向を1つ以上選択してください');return;}
     direction=dirs.join('・');
   }
   document.getElementById('regen-panel').style.display='none';
@@ -1436,7 +1492,7 @@ async function generateOpening(){
 }
 
 async function proofread(){
-  const txt=getEpText(); if(!txt.trim()){notify('⚠️ 本文が空です');return;}
+  const txt=getEpText(); if(!txt.trim()){notify('<i class="fa-solid fa-triangle-exclamation"></i> 本文が空です');return;}
   setAIS('添削中…',true);
   try{
     const sys=buildCtx()+`\n\nあなたはなろう系BL小説の編集者です。キャラクターの名前・設定・口調を必ず守りながら添削してください。`;
@@ -1450,7 +1506,7 @@ async function proofread(){
 function applyProofread(){
   const m=state.proofreadFixed.match(/【修正版】([\s\S]+)/);
   if(m){const ed=document.getElementById('main-editor');ed.value=m[1].trim();onEditorInput(ed);}
-  closeModal('modal-proofread'); notify('✅ 修正文を適用しました');
+  closeModal('modal-proofread'); notify('<i class="fa-solid fa-check"></i> 修正文を適用しました');
 }
 
 async function proposeNext(){
@@ -1473,7 +1529,7 @@ async function proposeNext(){
 async function applyProposal(){
   const custom=document.getElementById('propose-custom').value.trim();
   const chosen=custom||state.selectedProposal;
-  if(!chosen){notify('⚠️ 展開を選択またはカスタム入力してください');return;}
+  if(!chosen){notify('<i class="fa-solid fa-triangle-exclamation"></i> 展開を選択またはカスタム入力してください');return;}
   closeModal('modal-propose'); setAIS('続きを生成中…',true);
   try{
     const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。キャラクターの名前・設定・口調・世界観を必ず守って続きを書いてください。`;
@@ -1493,7 +1549,7 @@ function showBulletsInput(){
 }
 async function runBullets(){
   const bl=document.getElementById('bullets-input').value.trim();
-  if(!bl){notify('⚠️ 箇条書きを入力してください');return;}
+  if(!bl){notify('<i class="fa-solid fa-triangle-exclamation"></i> 箇条書きを入力してください');return;}
   setAIS('文章を生成中…',true);
   try{
     const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。`;
@@ -1509,7 +1565,7 @@ async function runBullets(){
 function insertAIText(btn){
   const t=btn.parentElement._text||'';
   const ed=document.getElementById('main-editor');
-  ed.value=(ed.value?ed.value+'\n\n':'')+t; onEditorInput(ed); notify('✅ 本文に挿入しました');
+  ed.value=(ed.value?ed.value+'\n\n':'')+t; onEditorInput(ed); notify('<i class="fa-solid fa-check"></i> 本文に挿入しました');
 }
 function renderAIOpts(opts,onClick){
   const con=document.getElementById('ai-options'); con.innerHTML='';
@@ -1526,8 +1582,8 @@ async function magicRewrite(){
   const ta=document.getElementById('main-editor');
   const start=ta.selectionStart, end=ta.selectionEnd;
   const selected=ta.value.slice(start,end).trim();
-  if(!selected){notify('⚠️ 変換したい文章をドラッグで選択してから押してください');return;}
-  if(selected.length>400){notify('⚠️ 選択範囲が長すぎます（400字以内）');return;}
+  if(!selected){notify('<i class="fa-solid fa-triangle-exclamation"></i> 変換したい文章をドラッグで選択してから押してください');return;}
+  if(selected.length>400){notify('<i class="fa-solid fa-triangle-exclamation"></i> 選択範囲が長すぎます（400字以内）');return;}
   setAIS('文章マジックを適用中…',true);
   // AIタブに切り替え
   const tab=document.querySelector('.side-tab');
@@ -1575,6 +1631,120 @@ function applyMagicResult(opts){
 }
 
 // ================================================
+// 推敲モード
+// ================================================
+async function reviewMode(){
+  const txt=getEpText();
+  if(!txt.trim()){notify('<i class="fa-solid fa-triangle-exclamation"></i> 本文が空です');return;}
+  notify('<span class="spin">⏳</span> 読者目線で推敲中…');
+  setAIS('読者目線でコメント生成中…',true);
+  try{
+    const sys=buildCtx()+`
+
+あなたはなろう系BL小説の熱心な読者であり、プロの編集者でもあります。`;
+    const r=await callClaude([{role:'user',content:`以下の小説を読者目線で推敲してください。
+
+以下の観点でコメントを付けてください：
+① 引き込まれる部分（良い点）
+② 読んでいて引っかかった部分（改善点）
+③ キャラクターの魅力が出ている/出ていないシーン
+④ このシーンで読者が感じる感情
+⑤ 次話への期待度（★1〜5）と理由
+
+具体的な文や行を引用しながらコメントしてください。
+
+---本文---
+${txt.slice(0,2500)}`}],sys,2000);
+    document.getElementById('review-result').textContent=r;
+    document.getElementById('modal-review').classList.add('open');
+    setAIS('推敲完了');
+  }catch(e){setAIS('❌ '+e.message);notify('<i class="fa-solid fa-circle-xmark"></i> '+e.message);}
+}
+
+// ================================================
+// セリフ抽出
+// ================================================
+function extractDialogue(){
+  const txt=getEpText();
+  if(!txt.trim()){notify('<i class="fa-solid fa-triangle-exclamation"></i> 本文が空です');return;}
+
+  // 「」『』内のセリフを抽出
+  const re=/[「『]([\s\S]*?)[」』]/g;
+  const results=[];
+  let m;
+  while((m=re.exec(txt))!==null){
+    const line=txt.slice(0,m.index).split('
+').length; // 行番号
+    results.push({line, bracket:m[0][0]==='「'?'「」':'『』', text:m[1].trim()});
+  }
+
+  const con=document.getElementById('dialogue-list');
+  const countEl=document.getElementById('dialogue-count');
+  con.innerHTML='';
+
+  if(!results.length){
+    con.innerHTML='<div style="color:var(--text3);font-size:13px;padding:12px">「」または『』のセリフが見つかりませんでした</div>';
+    countEl.textContent='';
+  } else {
+    countEl.textContent=`計 ${results.length} 件`;
+    results.forEach((r,i)=>{
+      const dk=state.theme==='dark';
+      const isNarrow=r.bracket==='『』';
+      const el=document.createElement('div');
+      el.style.cssText=`display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:6px;background:${isNarrow?(dk?'#2a2838':'#f0eef8'):(dk?'#2a2628':'#fdf8f6')};border-left:3px solid ${isNarrow?'#9c7fb5':'var(--accent)'}`;
+      el.innerHTML=`<span style="font-size:10px;color:var(--text3);white-space:nowrap;margin-top:2px">${r.line}行<br>${r.bracket}</span>
+        <span style="font-size:13px;line-height:1.7;flex:1">${r.text}</span>`;
+      con.appendChild(el);
+    });
+  }
+  document.getElementById('modal-dialogue').classList.add('open');
+}
+
+// ================================================
+// テンポ確認
+// ================================================
+function tempoCheck(){
+  const txt=getEpText();
+  if(!txt.trim()){notify('<i class="fa-solid fa-triangle-exclamation"></i> 本文が空です');return;}
+
+  // 句点・改行で文を分割
+  const sentences=txt.split(/(?<=[。！？
+])/).map(s=>s.trim()).filter(s=>s.length>0);
+  const con=document.getElementById('tempo-list');
+  con.innerHTML='';
+
+  let shortCount=0, midCount=0, longCount=0;
+  let maxConsecLong=0, curConsecLong=0;
+
+  sentences.forEach((s,i)=>{
+    const len=s.replace(/\s/g,'').length;
+    let bg,label;
+    if(len<=20){bg='#c8e6c9';label='短';shortCount++;curConsecLong=0;}
+    else if(len<=50){bg='#fff9c4';label='中';midCount++;curConsecLong=0;}
+    else{bg='#ffccbc';label='長';longCount++;curConsecLong++;maxConsecLong=Math.max(maxConsecLong,curConsecLong);}
+
+    const el=document.createElement('div');
+    el.style.cssText=`display:flex;gap:8px;align-items:baseline;padding:3px 6px;border-radius:4px;background:${bg}`;
+    el.innerHTML=`<span style="font-size:10px;color:#555;white-space:nowrap;min-width:28px">${label} ${len}字</span>
+      <span style="font-size:12px;line-height:1.6;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${s}">${s.slice(0,60)}${s.length>60?'…':''}</span>`;
+    con.appendChild(el);
+  });
+
+  // サマリー
+  const total=sentences.length;
+  const longRate=total?Math.round(longCount/total*100):0;
+  let advice='';
+  if(maxConsecLong>=4) advice='⚠️ 長文が4文以上連続しています。短文・セリフを挟むとテンポが改善します。';
+  else if(longRate>50) advice='💡 長文の割合が高めです。適所で短文を入れてメリハリをつけましょう。';
+  else if(shortCount>longCount*2) advice='💡 短文が多めです。感情の深いシーンでは長文を使うと読み応えが増します。';
+  else advice='✅ バランスの取れたテンポです！';
+
+  document.getElementById('tempo-summary').innerHTML=
+    `文の数: <b>${total}</b>　短文: <b>${shortCount}</b>　中文: <b>${midCount}</b>　長文: <b>${longCount}</b>（${longRate}%）<br><span style="margin-top:4px;display:block">${advice}</span>`;
+  document.getElementById('modal-tempo').classList.add('open');
+}
+
+// ================================================
 // CHARACTER
 // ================================================
 function renderCharGrid(){
@@ -1597,7 +1767,7 @@ function renderCharGrid(){
           <button class="btn btn-xs" onclick="openTagModal('${c.id}')">＋ タグ追加・プリセット</button>
         </div>
       </div>
-      <button class="btn btn-sm" onclick="aiGenChar(${i})" style="background:var(--accent-light);color:var(--accent);border-color:var(--accent2)">🤖 タグからAI自動生成</button>
+      <button class="btn btn-sm" onclick="aiGenChar(${i})" style="background:var(--accent-light);color:var(--accent);border-color:var(--accent2)"><i class="fa-solid fa-robot"></i> タグからAI自動生成</button>
       <div class="two-col">
         <div class="field-row"><div class="field-label">年齢</div><input type="text" class="field-val" value="${c.age}" placeholder="24歳" oninput="state.chars[${i}].age=this.value" style="width:100%"/></div>
         <div class="field-row"><div class="field-label">身長</div><input type="text" class="field-val" value="${c.height}" placeholder="168cm" oninput="state.chars[${i}].height=this.value" style="width:100%"/></div>
@@ -1662,7 +1832,7 @@ function addTag(charId,label,cat){
 async function aiGenChar(idx){
   const c=state.chars[idx];
   const tags=(c.tags||[]).map(t=>t.label).join('、');
-  if(!tags){notify('⚠️ タグを先に追加してください');return;}
+  if(!tags){notify('<i class="fa-solid fa-triangle-exclamation"></i> タグを先に追加してください');return;}
   notify('🤖 AIがキャラクター設定を生成中…');
   try{
     const r=await callClaude([{role:'user',content:`以下のタグを持つBL小説キャラクターの設定を生成してください。タグ: ${tags}\n世界観: ${state.worldMemo}\n\n以下の形式でJSON（コードブロックなし、余計なテキストなし）を返してください:\n{"name":"名前（漢字＋読み）","age":"数値+歳","height":"数値+cm","hair":"髪の特徴","eyes":"瞳の色","personality":"2〜3文の性格説明","background":"3〜4文の背景","note":"執筆時の1〜2文のヒント"}`}],buildCtx());
@@ -1670,8 +1840,8 @@ async function aiGenChar(idx){
     const parsed=JSON.parse(json);
     Object.assign(c,parsed);
     renderCharGrid();
-    notify('✅ キャラクター設定を生成しました');
-  }catch(e){notify('❌ 生成に失敗: '+e.message);}
+    notify('<i class="fa-solid fa-check"></i> キャラクター設定を生成しました');
+  }catch(e){notify('<i class="fa-solid fa-circle-xmark"></i> 生成に失敗: '+e.message);}
 }
 
 function addChar(){
@@ -1736,8 +1906,8 @@ async function aiPlotIdeas(){
       const t=l.replace(/^\d+[.．、]\s*/,'').trim();
       if(t) state.plotItems.push({id:'p'+Date.now()+Math.random(),text:t,tag:'idea',done:false});
     });
-    renderPlotList(); notify('✅ アイデアを追加しました');
-  }catch(e){notify('❌ '+e.message);}
+    renderPlotList(); notify('<i class="fa-solid fa-check"></i> アイデアを追加しました');
+  }catch(e){notify('<i class="fa-solid fa-circle-xmark"></i> '+e.message);}
 }
 
 // ================================================
@@ -1770,15 +1940,15 @@ function updateDraftTitle(v){const d=state.drafts.find(x=>x.id===state.currentDr
 function updateDraftContent(v){const d=state.drafts.find(x=>x.id===state.currentDraftId);if(d){d.content=v;d.updatedAt=new Date().toLocaleDateString('ja-JP');renderDraftList();}}
 function moveDraftToMain(){
   const d=state.drafts.find(x=>x.id===state.currentDraftId); if(!d) return;
-  if(!state.currentEpId){notify('⚠️ エディタで話を選択してください');return;}
+  if(!state.currentEpId){notify('<i class="fa-solid fa-triangle-exclamation"></i> エディタで話を選択してください');return;}
   const ed=document.getElementById('main-editor');
   ed.value=(ed.value?ed.value+'\n\n':'')+d.content; onEditorInput(ed);
-  switchTab('editor',document.querySelector('.nav-tab')); notify('✅ 本文に移動しました');
+  switchTab('editor',document.querySelector('.nav-tab')); notify('<i class="fa-solid fa-check"></i> 本文に移動しました');
 }
 function deleteDraft(){
   if(!confirm('この下書きを削除しますか？')) return;
   state.drafts=state.drafts.filter(d=>d.id!==state.currentDraftId); state.currentDraftId=null;
-  renderDraftList(); document.getElementById('draft-main').innerHTML='<div class="draft-empty"><div class="icon">📝</div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>';
+  renderDraftList(); document.getElementById('draft-main').innerHTML='<div class="draft-empty"><div class="icon"><i class="fa-solid fa-file-pen"></i></div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>';
 }
 
 // ================================================
@@ -1787,7 +1957,7 @@ function deleteDraft(){
 function switchChatMode(mode,btn){
   state.chatMode=mode;
   document.querySelectorAll('.chat-mode-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
-  const h={plot:'📖 展開相談 — AIと一緒にストーリーを練ります',char1:`🌿 ${state.chars[0]?.name?.split('（')[0]||'受け'}との壁打ち`,char2:`⚔️ ${state.chars[1]?.name?.split('（')[0]||'攻め'}との壁打ち`};
+  const h={plot:'展開相談 — AIと一緒にストーリーを練ります',char1:`🌿 ${state.chars[0]?.name?.split('（')[0]||'受け'}との壁打ち`,char2:`⚔️ ${state.chars[1]?.name?.split('（')[0]||'攻め'}との壁打ち`};
   document.getElementById('chat-hdr').textContent=h[mode]; renderChatMessages();
 }
 function renderChatMessages(){
@@ -1804,9 +1974,9 @@ function renderChatMessages(){
 function appendMsg(type,text,scroll=true){
   const con=document.getElementById('chat-msgs');
   const d=document.createElement('div'); d.className=`msg ${type}`;
-  let av=type==='ai'?'🤖':'✍️';
-  if(state.chatMode==='char1'&&type==='ai') av=state.chars[0]?.emoji||'🌿';
-  if(state.chatMode==='char2'&&type==='ai') av=state.chars[1]?.emoji||'⚔️';
+  let av=type==='ai'?'<i class="fa-solid fa-robot"></i>':'<i class="fa-solid fa-feather"></i>';
+  if(state.chatMode==='char1'&&type==='ai') av=`<span style="font-size:16px">${state.chars[0]?.emoji||'🌿'}</span>`;
+  if(state.chatMode==='char2'&&type==='ai') av=`<span style="font-size:16px">${state.chars[1]?.emoji||'⚔️'}</span>`;
   d.innerHTML=`<div class="msg-av">${av}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
   con.appendChild(d); if(scroll) con.scrollTop=con.scrollHeight;
 }
@@ -1815,7 +1985,7 @@ async function sendChat(){
   const hist=state.chatHistory[state.chatMode]=state.chatHistory[state.chatMode]||[];
   hist.push({role:'user',content:text}); appendMsg('user',text);
   const ld=document.createElement('div'); ld.className='msg ai';
-  ld.innerHTML=`<div class="msg-av">🤖</div><div class="msg-bubble"><span class="spin">⏳</span> 考え中…</div>`;
+  ld.innerHTML=`<div class="msg-av"><i class="fa-solid fa-robot"></i></div><div class="msg-bubble"><span class="spin">⏳</span> 考え中…</div>`;
   document.getElementById('chat-msgs').appendChild(ld); document.getElementById('chat-msgs').scrollTop=99999;
   try{
     const sys={
@@ -1991,7 +2161,7 @@ function saveRelation(){
   const a=document.getElementById('rel-a').value, b=document.getElementById('rel-b').value;
   const desc=document.getElementById('rel-desc').value.trim();
   const editId=document.getElementById('rel-edit-id').value;
-  if(!a||!b||!desc){notify('⚠️ すべて入力してください');return;}
+  if(!a||!b||!desc){notify('<i class="fa-solid fa-triangle-exclamation"></i> すべて入力してください');return;}
   if(editId!==''){
     state.relations[parseInt(editId)]={a,b,desc};
   } else {
@@ -2113,7 +2283,7 @@ function saveMapItem(){
   const icon=document.getElementById('map-item-icon').value||'📍';
   const memo=document.getElementById('map-item-memo').value.trim();
   const color=document.getElementById('map-item-color').value||'#f0e8e5';
-  if(!name){notify('⚠️ 場所名を入力してください');return;}
+  if(!name){notify('<i class="fa-solid fa-triangle-exclamation"></i> 場所名を入力してください');return;}
   const editId=document.getElementById('map-item-edit-id').value;
   const wrap=document.getElementById('map-canvas-wrap');
   const W=wrap?wrap.offsetWidth:400, H=wrap?wrap.offsetHeight:480;
@@ -2152,7 +2322,7 @@ function previewReplace(){
   const from=document.getElementById('replace-from').value.trim();
   const to=document.getElementById('replace-to').value.trim();
   const prev=document.getElementById('replace-preview');
-  if(!from){notify('⚠️ 検索ワードを入力してください');return;}
+  if(!from){notify('<i class="fa-solid fa-triangle-exclamation"></i> 検索ワードを入力してください');return;}
   const allEps=document.getElementById('replace-all-eps').checked;
   let count=0;
   if(allEps){
@@ -2173,7 +2343,7 @@ function previewReplace(){
 function executeReplace(){
   const from=document.getElementById('replace-from').value.trim();
   const to=document.getElementById('replace-to').value.trim();
-  if(!from){notify('⚠️ 検索ワードを入力してください');return;}
+  if(!from){notify('<i class="fa-solid fa-triangle-exclamation"></i> 検索ワードを入力してください');return;}
   const re=new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
   const allEps=document.getElementById('replace-all-eps').checked;
   let count=0;
@@ -2186,7 +2356,7 @@ function executeReplace(){
     }));
     loadCurrentEp();
   } else {
-    const f=findEp(state.currentEpId); if(!f){notify('⚠️ 話が選択されていません');return;}
+    const f=findEp(state.currentEpId); if(!f){notify('<i class="fa-solid fa-triangle-exclamation"></i> 話が選択されていません');return;}
     const orig=f.ep.content||'';
     const m=orig.match(re); if(m) count=m.length;
     f.ep.content=orig.replace(re,to);
@@ -2275,8 +2445,8 @@ function renderDictList(){
     const src=srcLabel[d.src]||d.src;
     el.innerHTML=`<span style="flex:1;font-weight:600">${d.word}</span>
       <span style="font-size:10px;color:var(--text3);background:var(--bg2);padding:1px 5px;border-radius:10px">${src}</span>
-      <button class="btn-icon" style="width:22px;height:22px;font-size:11px" onclick="editDictWord('${d.word}')">✏️</button>
-      <button class="btn-icon" style="width:22px;height:22px;font-size:11px;color:var(--danger)" onclick="deleteDictWord('${d.word}')">✕</button>`;
+      <button class="btn-icon" style="width:22px;height:22px;font-size:11px" onclick="editDictWord('${d.word}')"><i class="fa-solid fa-pen"></i></button>
+      <button class="btn-icon" style="width:22px;height:22px;font-size:11px;color:var(--danger)" onclick="deleteDictWord('${d.word}')"><i class="fa-solid fa-xmark"></i></button>`;
     con.appendChild(el);
   });
 }
@@ -2388,7 +2558,7 @@ document.addEventListener('click',e=>{
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 document.addEventListener('click',e=>{ if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open'); });
 function notify(msg){
-  const el=document.getElementById('notify'); el.textContent=msg; el.classList.add('show');
+  const el=document.getElementById('notify'); el.innerHTML=msg; el.classList.add('show');
   clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2500);
 }
 </script>
