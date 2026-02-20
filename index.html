@@ -1075,17 +1075,32 @@ function clearApiKey(){
   document.getElementById('api-bar').style.display='flex';
   notify('🗑️ APIキーを削除しました');
 }
-async function callClaude(messages,system=''){
+async function callClaude(messages,system='',maxTokens=1500){
   if(!state.apiKey){ notify('⚠️ APIキーを設定してください'); throw new Error('no key'); }
-  const body={model:'claude-sonnet-4-20250514',max_tokens:1000,messages};
+  const body={model:'claude-haiku-4-5-20251001',max_tokens:maxTokens,messages};
   if(system) body.system=system;
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':state.apiKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true',
+    },
+    body:JSON.stringify(body)
+  });
   if(!res.ok) throw new Error(await res.text());
   return (await res.json()).content.map(c=>c.text||'').join('');
 }
-function buildCtx(){
-  const chars=state.chars.map(c=>`【${c.role}】${c.name}（${c.age},${c.height}）タグ:${(c.tags||[]).map(t=>t.label).join('、')} 性格:${c.personality} 背景:${c.background}`).join('\n');
-  return `【作品設定】世界観:${state.worldMemo}\nあらすじ:${state.synopsis}\n\nキャラクター:\n${chars}`;
+function buildCtx(includeText=false){
+  const chars=state.chars.map(c=>`【${c.role}】${c.name}（${c.age}歳,${c.height}）
+  性格:${c.personality}
+  背景:${c.background}
+  タグ:${(c.tags||[]).map(t=>t.label).join('、')}`).join('\n');
+  const title=state.storyTitle||'（タイトル未設定）';
+  const epText=includeText?getEpText():'';
+  const recentText=epText?`\n\n【現在執筆中の本文（末尾500字）】\n${epText.slice(-500)}`:'';
+  return `【作品情報】タイトル:${title}\nジャンル:なろう系BL小説\n対象サイト:${state.storySite||'小説家になろう'}\n\n【世界観】\n${state.worldMemo}\n\n【あらすじ】\n${state.synopsis}\n\n【登場キャラクター】\n${chars}${recentText}`;
 }
 
 // ================================================
@@ -1193,7 +1208,8 @@ function setAIS(msg,spin=false){ document.getElementById('ai-status').innerHTML=
 async function generateOpening(){
   setAIS('🪄 書き出しを生成中…',true);
   try{
-    const txt=await callClaude([{role:'user',content:'この設定でなろう系BL小説の書き出し（300〜400字）を3パターン提案。各パターンは---で区切り、番号と1行説明を頭につけて。'}],buildCtx());
+    const sys=buildCtx()+`\n\nあなたはなろう系BL小説の執筆アシスタントです。上記の作品設定・キャラクター設定に完全に準拠して文章を生成してください。`;
+    const txt=await callClaude([{role:'user',content:'この設定でなろう系BL小説の書き出し（400〜500字）を3パターン提案してください。各パターンは---で区切り、冒頭に「パターン1：〇〇な書き出し」と1行説明をつけてください。キャラクターの名前・設定・世界観を必ず反映させてください。'}],sys,2000);
     const opts=txt.split(/---+/).map(s=>s.trim()).filter(Boolean);
     renderAIOpts(opts,sel=>{
       const ed=document.getElementById('main-editor');
@@ -1208,7 +1224,8 @@ async function proofread(){
   const txt=getEpText(); if(!txt.trim()){notify('⚠️ 本文が空です');return;}
   setAIS('🔍 添削中…',true);
   try{
-    const r=await callClaude([{role:'user',content:`以下の小説テキストを添削してください。日本語の自然さ・なろう系BLとしての読みやすさ・文体の統一感を中心に。修正箇所と理由を示した後、【修正版】として全体の修正文を出してください。\n\n---\n${txt.slice(0,2000)}`}],buildCtx());
+    const sys=buildCtx()+`\n\nあなたはなろう系BL小説の編集者です。キャラクターの名前・設定・口調を必ず守りながら添削してください。`;
+    const r=await callClaude([{role:'user',content:`以下の小説テキストを添削してください。日本語の自然さ・なろう系BLとしての読みやすさ・文体の統一感・キャラクターの設定との整合性を中心に。修正箇所と理由を示した後、【修正版】として全体の修正文を出してください。\n\n---\n${txt.slice(0,2000)}`}],sys,2000);
     state.proofreadFixed=r;
     document.getElementById('proofread-result').textContent=r;
     document.getElementById('modal-proofread').classList.add('open');
@@ -1224,7 +1241,8 @@ function applyProofread(){
 async function proposeNext(){
   setAIS('✨ 展開を提案中…',true);
   try{
-    const r=await callClaude([{role:'user',content:`以下の続きの展開を5つ提案してください。各展開は1〜2行で番号付きリスト。\n\n---現在の本文末尾---\n${getEpText().slice(-500)||'（まだ本文なし）'}`}],buildCtx());
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の展開アドバイザーです。登場キャラクターの設定・関係性・現在の本文の流れを踏まえた展開を提案してください。`;
+    const r=await callClaude([{role:'user',content:`現在の本文の続きとして自然な展開を5つ提案してください。各展開は1〜2行で番号付きリスト形式で。キャラクターの名前や関係性を具体的に盛り込んでください。\n\n現在の本文末尾:\n${getEpText().slice(-500)||'（まだ本文なし）'}`}],sys);
     const lines=r.split('\n').filter(l=>/^\d+[.．、]/.test(l.trim()));
     const opts=lines.map(l=>l.replace(/^\d+[.．、]\s*/,'').trim()).filter(Boolean);
     state.selectedProposal=null;
@@ -1243,7 +1261,8 @@ async function applyProposal(){
   if(!chosen){notify('⚠️ 展開を選択またはカスタム入力してください');return;}
   closeModal('modal-propose'); setAIS('📝 続きを生成中…',true);
   try{
-    const r=await callClaude([{role:'user',content:`以下の展開方針で続きのシーン（400〜600字）を書いてください。\n展開: ${chosen}\n\n現在の本文末尾:\n${getEpText().slice(-600)||'（まだ本文なし）'}`}],buildCtx());
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。キャラクターの名前・設定・口調・世界観を必ず守って続きを書いてください。`;
+    const r=await callClaude([{role:'user',content:`以下の展開方針で続きのシーン（500〜700字）を書いてください。キャラクターの設定・口調・世界観に完全に準拠してください。\n展開方針: ${chosen}\n\n現在の本文末尾:\n${getEpText().slice(-600)||'（まだ本文なし）'}`}],sys,2000);
     const ed=document.getElementById('main-editor');
     ed.value=(ed.value?ed.value+'\n\n':'')+r.trim();
     onEditorInput(ed); setAIS('✅ 続きを挿入しました');
@@ -1261,7 +1280,8 @@ async function runBullets(){
   if(!bl){notify('⚠️ 箇条書きを入力してください');return;}
   setAIS('📝 文章を生成中…',true);
   try{
-    const r=await callClaude([{role:'user',content:`以下の箇条書きをなろう系BL小説の地の文に変換してください（三人称）。\n\n${bl}`}],buildCtx());
+    const sys=buildCtx(true)+`\n\nあなたはなろう系BL小説の執筆アシスタントです。キャラクターの名前・設定・世界観を守って文章を生成してください。`;
+    const r=await callClaude([{role:'user',content:`以下の箇条書きをなろう系BL小説の地の文（三人称）に変換してください。キャラクターの設定・口調・世界観に準拠してください。\n\n${bl}`}],sys);
     const div=document.getElementById('ai-result');
     div._text=r.trim();
     div.innerHTML=`<div class="ai-result-box">${r.trim()}</div><button class="btn btn-sm btn-primary" style="margin-top:7px" onclick="insertAIText(this)">本文に挿入</button>`;
