@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紡ぎ手 — BL小説執筆支援</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
+
+:root {
+  --bg:#f7f5f2; --bg2:#eeebe6; --bg3:#e4dfd8;
+  --surface:#ffffff; --surface2:#faf8f5;
+  --border:#d8d2c8; --border2:#c8c0b4;
+  --text:#2c2520; --text2:#6b5f55; --text3:#9a8e85;
+  --accent:#8b5e52; --accent2:#b07c6e; --accent-light:#f0e8e5;
+  --accent3:#5a7a6e; --accent3-light:#e5eeea;
+  --danger:#8b4444; --shadow:rgba(44,37,32,.08); --shadow2:rgba(44,37,32,.18);
+  --r:10px; --r2:6px; --font:'Zen Kaku Gothic New','Noto Sans JP',sans-serif; --t:.2s ease;
+}
+[data-theme="dark"] {
+  --bg:#1a1714; --bg2:#211e1b; --bg3:#2a2623;
+  --surface:#2a2623; --surface2:#322e2a;
+  --border:#3d3830; --border2:#4d4740;
+  --text:#e8e0d8; --text2:#b0a89e; --text3:#706860;
+  --accent:#c48a7a; --accent2:#a87060; --accent-light:#3a2a26;
+  --accent3:#7aaa96; --accent3-light:#1e302a;
+  --danger:#c47070; --shadow:rgba(0,0,0,.3); --shadow2:rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;font-size:14px;transition:background var(--t),color var(--t);overflow:hidden}
+
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;gap:12px;height:50px;flex-shrink:0;box-shadow:0 1px 4px var(--shadow)}
+.logo{font-weight:700;font-size:16px;color:var(--accent);letter-spacing:.08em;white-space:nowrap;flex-shrink:0}
+.logo span{font-weight:300;color:var(--text2);font-size:11px;margin-left:6px}
+.nav-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{padding:5px 13px;border-radius:20px;border:none;background:none;color:var(--text2);cursor:pointer;font-family:var(--font);font-size:13px;white-space:nowrap;transition:all var(--t)}
+.nav-tab:hover{background:var(--bg2);color:var(--text)}
+.nav-tab.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+.header-right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.btn-icon{width:32px;height:32px;border:none;background:none;color:var(--text2);cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all var(--t);font-size:15px}
+.btn-icon:hover{background:var(--bg2);color:var(--text)}
+
+.app-body{display:flex;flex:1;overflow:hidden}
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column}
+.panel.active{display:flex}
+
+.btn{padding:6px 14px;border-radius:var(--r2);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--font);font-size:13px;transition:all var(--t);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{background:var(--bg2);border-color:var(--border2)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-green{background:var(--accent3);color:#fff;border-color:var(--accent3)}
+.btn-green:hover{opacity:.85}
+.btn-danger{background:none;color:var(--danger);border-color:var(--danger)}
+.btn-danger:hover{background:var(--danger);color:#fff}
+.btn-sm{padding:4px 9px;font-size:12px}
+.btn-xs{padding:2px 7px;font-size:11px}
+
+input[type="text"],input[type="password"],select,textarea{font-family:var(--font);font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:6px 10px;outline:none;transition:border-color var(--t),background var(--t);line-height:1.7}
+input[type="text"]:focus,input[type="password"]:focus,select:focus,textarea:focus{border-color:var(--accent2)}
+textarea{resize:none;line-height:1.8}
+.section-title{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:6px}
+
+.notify{position:fixed;bottom:24px;right:24px;padding:9px 16px;background:var(--text);color:var(--bg);border-radius:var(--r);font-size:13px;z-index:9999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none}
+.notify.show{opacity:1;transform:translateY(0)}
+
+.api-bar{background:var(--accent-light);border-bottom:1px solid var(--border);padding:6px 16px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--accent);flex-shrink:0}
+.api-bar input{flex:1;padding:4px 10px;font-size:12px;border-radius:20px;border:1px solid var(--accent2);max-width:340px}
+
+.spin{display:inline-block;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r);padding:22px;width:500px;max-width:96vw;box-shadow:0 8px 36px var(--shadow2);max-height:85vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ============================================================
+   RESPONSIVE — スマホ対応
+   ============================================================ */
+/* スマホ用トグルはPCでは非表示 */
+.sp-tree-toggle{display:none}
+.sp-side-toggle{display:none}
+
+@media(max-width:768px){
+  /* ヘッダー */
+  .header{padding:0 10px;gap:8px;height:48px}
+  .logo span{display:none}
+  .nav-tabs{display:none} /* スマホではボトムナビに移動 */
+
+  /* ボトムナビ */
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;height:56px;background:var(--surface);border-top:1px solid var(--border);z-index:500;box-shadow:0 -2px 8px var(--shadow)}
+  .bottom-nav-btn{flex:1;border:none;background:none;color:var(--text3);cursor:pointer;font-family:var(--font);font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all var(--t);padding:0}
+  .bottom-nav-btn .bn-icon{font-size:18px;line-height:1}
+  .bottom-nav-btn .bn-label{font-size:9px;letter-spacing:.02em}
+  .bottom-nav-btn.active{color:var(--accent)}
+  .bottom-nav-btn.active .bn-icon{transform:scale(1.1)}
+
+  /* メインコンテンツ — ボトムナビ分の余白 */
+  .app-body{padding-bottom:56px}
+
+  /* API バー */
+  .api-bar{flex-wrap:wrap;gap:5px;padding:7px 10px}
+  .api-bar input{width:100%;max-width:none;font-size:12px}
+
+  /* ====== EDITOR スマホ ====== */
+  .editor-layout{flex-direction:column}
+
+  /* 章ツリー — 折りたたみ式ドロワー */
+  .chapter-tree{width:100%;height:auto;max-height:0;overflow:hidden;border-right:none;border-bottom:1px solid var(--border);transition:max-height .3s ease}
+  .chapter-tree.sp-open{max-height:220px}
+  .chapter-scroll{max-height:160px;overflow-y:auto}
+
+  /* 章ツリー開閉ボタン */
+  .sp-tree-toggle{display:flex;padding:6px 12px;background:var(--bg2);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between;cursor:pointer;user-select:none;font-size:12px;color:var(--text2)}
+  .sp-tree-toggle .sp-tree-arrow{transition:transform .3s;font-size:10px;color:var(--text3)}
+  .sp-tree-toggle.open .sp-tree-arrow{transform:rotate(180deg)}
+
+  /* エディタメイン */
+  .editor-main{border-right:none}
+  .editor-toolbar{gap:4px;padding:6px 8px}
+  .editor-toolbar .btn{font-size:11px;padding:3px 7px}
+  .ep-meta-bar{padding:4px 10px}
+  .main-editor{padding:14px 16px;font-size:14px}
+
+  /* サイドパネル — 下部に表示 */
+  .editor-side{width:100%;height:auto;max-height:0;overflow:hidden;border-top:1px solid var(--border);transition:max-height .35s ease}
+  .editor-side.sp-open{max-height:320px}
+
+  /* AI補助パネル開閉ボタン */
+  .sp-side-toggle{display:flex;padding:6px 12px;background:var(--bg2);border-top:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:var(--text2);gap:5px}
+  .sp-side-toggle .sp-side-arrow{transition:transform .3s;font-size:10px}
+  .sp-side-toggle.open .sp-side-arrow{transform:rotate(180deg)}
+
+  /* ====== SETTINGS スマホ ====== */
+  .settings-layout{flex-direction:column}
+  .settings-nav{width:100%;flex-direction:row;overflow-x:auto;padding:8px;gap:4px;border-right:none;border-bottom:1px solid var(--border)}
+  .settings-nav::-webkit-scrollbar{display:none}
+  .settings-nav-btn{white-space:nowrap;flex-shrink:0;padding:5px 10px;font-size:12px}
+  .settings-content{padding:14px}
+  .char-grid{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+
+  /* ====== CHAT スマホ ====== */
+  .chat-layout{flex-direction:column}
+  .chat-selector{width:100%;flex-direction:row;overflow-x:auto;padding:7px;gap:5px;border-right:none;border-bottom:1px solid var(--border);height:auto;flex-shrink:0}
+  .chat-selector::-webkit-scrollbar{display:none}
+  .chat-selector > div:first-child{display:none}
+  .chat-mode-btn{white-space:nowrap;flex-shrink:0;font-size:12px;padding:5px 10px;line-height:1.3}
+  .chat-selector > div:last-child{margin-top:0;padding-top:0;border-top:none;margin-left:auto}
+  .msg-bubble{max-width:85%}
+  .chat-input-area textarea{font-size:14px}
+
+  /* ====== PLOT スマホ ====== */
+  .plot-top{flex-direction:column;gap:6px}
+  .plot-top-btns{flex-direction:row}
+
+  /* ====== DRAFT スマホ ====== */
+  .draft-layout{flex-direction:column}
+  .draft-sidebar{width:100%;max-height:160px;border-right:none;border-bottom:1px solid var(--border)}
+  .draft-list{max-height:110px}
+
+  /* モーダル */
+  .modal{padding:16px;width:95vw}
+  .modal h3{font-size:14px}
+
+  /* 通知 */
+  .notify{bottom:70px;right:12px;left:12px;text-align:center}
+}
+
+/* ボトムナビはPCでは非表示 */
+.bottom-nav{display:none}
+
+/* EDITOR */
+.editor-layout{display:flex;flex:1;overflow:hidden}
+
+.chapter-tree{width:200px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface2)}
+.chapter-tree-header{padding:10px 10px 6px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.chapter-tree-header span{font-size:12px;font-weight:700;color:var(--text2)}
+.chapter-scroll{flex:1;overflow-y:auto}
+.ch-group{border-bottom:1px solid var(--border)}
+.ch-header{display:flex;align-items:center;gap:5px;padding:7px 8px;cursor:pointer;user-select:none;transition:background var(--t)}
+.ch-header:hover,.ch-header.active-ch{background:var(--accent-light)}
+.ch-toggle{font-size:10px;color:var(--text3);width:12px;flex-shrink:0;transition:transform .2s;display:inline-block}
+.ch-toggle.open{transform:rotate(90deg)}
+.ch-title-text{flex:1;font-size:12px;font-weight:600;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-actions{display:flex;gap:1px;opacity:0;transition:opacity var(--t)}
+.ch-header:hover .ch-actions{opacity:1}
+.ch-act-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:11px;padding:2px 3px;border-radius:3px}
+.ch-act-btn:hover{color:var(--text);background:var(--bg3)}
+.ep-list{display:none;padding:0 0 4px 14px}
+.ep-list.open{display:block}
+.ep-item{display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;cursor:pointer;transition:background var(--t);margin:1px 4px}
+.ep-item:hover{background:var(--bg3)}
+.ep-item.active{background:var(--accent-light)}
+.ep-item.active .ep-title{color:var(--accent);font-weight:500}
+.ep-title{flex:1;font-size:12px;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-actions{opacity:0;display:flex;gap:1px;transition:opacity var(--t)}
+.ep-item:hover .ep-actions{opacity:1}
+.add-ep-btn{margin:2px 6px;padding:3px 8px;border-radius:4px;border:1px dashed var(--border2);background:none;color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);transition:all var(--t);width:calc(100% - 12px);text-align:left}
+.add-ep-btn:hover{border-color:var(--accent2);color:var(--accent)}
+.add-ch-btn{margin:6px 8px;padding:5px 8px;border-radius:var(--r2);border:1px dashed var(--border2);background:none;color:var(--text3);font-size:12px;cursor:pointer;font-family:var(--font);transition:all var(--t);width:calc(100% - 16px);text-align:left}
+.add-ch-btn:hover{border-color:var(--accent2);color:var(--accent)}
+
+.editor-main{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.editor-toolbar{padding:7px 14px;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;background:var(--surface2);flex-wrap:wrap}
+.ep-meta-bar{padding:6px 14px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text2)}
+.ep-meta-bar input{background:none;border:none;outline:none;font-family:var(--font);color:var(--text);font-size:13px;font-weight:600;flex:1;min-width:0}
+.wc-bar{font-size:11px;color:var(--text3);white-space:nowrap}
+.main-editor{flex:1;padding:28px 44px;font-size:15px;line-height:2.1;border:none;border-radius:0;background:var(--surface);overflow-y:auto;resize:none;width:100%;font-family:var(--font);color:var(--text)}
+.main-editor:focus{outline:none}
+
+.editor-side{width:295px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface2)}
+.side-tabs{display:flex;border-bottom:1px solid var(--border)}
+.side-tab{flex:1;padding:8px 4px;border:none;background:none;color:var(--text2);cursor:pointer;font-family:var(--font);font-size:12px;transition:all var(--t);border-bottom:2px solid transparent}
+.side-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.side-panel{display:none;flex:1;overflow-y:auto;padding:12px;flex-direction:column;gap:10px}
+.side-panel.active{display:flex}
+.ai-option{padding:9px 11px;border:1px solid var(--border);border-radius:var(--r2);background:var(--surface);cursor:pointer;transition:all var(--t);font-size:12px;line-height:1.7}
+.ai-option:hover{border-color:var(--accent2);background:var(--accent-light)}
+.ai-option.selected{border-color:var(--accent);background:var(--accent-light)}
+.ai-result-box{padding:10px;background:var(--bg2);border-radius:var(--r2);font-size:12px;line-height:1.9;white-space:pre-wrap;border-left:3px solid var(--accent);max-height:300px;overflow-y:auto}
+
+/* SETTINGS */
+.settings-layout{display:flex;flex:1;overflow:hidden}
+.settings-nav{width:165px;flex-shrink:0;border-right:1px solid var(--border);padding:12px 6px;display:flex;flex-direction:column;gap:2px;background:var(--surface2)}
+.settings-nav-btn{padding:7px 10px;border:none;background:none;color:var(--text2);cursor:pointer;font-family:var(--font);font-size:13px;text-align:left;border-radius:var(--r2);transition:all var(--t);display:flex;align-items:center;gap:7px}
+.settings-nav-btn:hover{background:var(--bg3);color:var(--text)}
+.settings-nav-btn.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+.settings-content{flex:1;overflow-y:auto;padding:20px}
+.settings-section{display:none}
+.settings-section.active{display:block}
+.settings-section > h2{font-size:15px;font-weight:700;margin-bottom:3px}
+.settings-section > .sub{font-size:12px;color:var(--text3);margin-bottom:16px}
+
+/* CHAR GRID */
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:14px}
+.char-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow var(--t)}
+.char-box:hover{box-shadow:0 3px 16px var(--shadow2)}
+.char-box-header{padding:12px 14px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.char-avatar{width:44px;height:44px;border-radius:50%;background:var(--accent-light);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;cursor:pointer;transition:transform var(--t);user-select:none}
+.char-avatar:hover{transform:scale(1.08)}
+.char-header-info{flex:1;min-width:0}
+.char-name-inp{font-size:14px;font-weight:700;border:none;border-bottom:1px solid var(--border);border-radius:0;padding:2px 4px;background:none;width:100%;font-family:var(--font);color:var(--text);outline:none}
+.char-name-inp:focus{border-bottom-color:var(--accent2)}
+.char-role-inp{font-size:11px;color:var(--text3);border:none;background:none;font-family:var(--font);margin-top:2px;width:100%;outline:none;padding:1px 4px}
+.char-box-body{padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex:1}
+.field-row{display:flex;flex-direction:column;gap:3px}
+.field-label{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text3);text-transform:uppercase}
+.field-val{font-size:13px;color:var(--text);border:1px solid var(--border);border-radius:var(--r2);padding:5px 8px;background:var(--bg2);resize:none;width:100%;font-family:var(--font);line-height:1.7;field-sizing:content;min-height:32px}
+.field-val:focus{border-color:var(--accent2);background:var(--surface);outline:none}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.char-box-footer{padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:6px;justify-content:flex-end;background:var(--surface2)}
+
+/* TAGS */
+.tags-area{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 0;min-height:32px}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:500;border:1px solid transparent;user-select:none}
+.tag.cat-personality{background:#f0e8f5;color:#7a5a8a;border-color:#c8aad8}
+[data-theme="dark"] .tag.cat-personality{background:#2a1f30;color:#c09ad8;border-color:#5a3a70}
+.tag.cat-body{background:#e8f0f5;color:#4a6a8a;border-color:#aac0d8}
+[data-theme="dark"] .tag.cat-body{background:#1f2a30;color:#8ab0d8;border-color:#3a5a70}
+.tag.cat-role{background:var(--accent-light);color:var(--accent);border-color:var(--accent2)}
+.tag.cat-background{background:var(--accent3-light);color:var(--accent3);border-color:#8abcaa}
+[data-theme="dark"] .tag.cat-background{background:#1e302a;color:#7aaa96;border-color:#3a6050}
+.tag.cat-misc{background:var(--bg3);color:var(--text2);border-color:var(--border2)}
+.tag-del{font-size:11px;opacity:.6;cursor:pointer;line-height:1;border:none;background:none;color:inherit;font-family:inherit;padding:0}
+.tag-del:hover{opacity:1}
+.tag-preset-btn{padding:2px 8px;border-radius:12px;border:1px dashed var(--border2);background:none;color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);transition:all var(--t)}
+.tag-preset-btn:hover{border-color:var(--accent2);color:var(--accent);background:var(--accent-light)}
+
+/* PLOT */
+.plot-top{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:flex-start;background:var(--surface2)}
+.plot-top textarea{flex:1;min-height:38px;max-height:110px;field-sizing:content;border-radius:var(--r2);border:1px solid var(--border)}
+.plot-top-btns{display:flex;flex-direction:column;gap:4px}
+.plot-filters{padding:6px 14px;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;background:var(--bg2);flex-wrap:wrap}
+.plot-list{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+.plot-item{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2)}
+.plot-item.done{opacity:.5}
+.plot-item.done .plot-text{text-decoration:line-through;color:var(--text3)}
+.plot-check{width:16px;height:16px;flex-shrink:0;margin-top:2px;accent-color:var(--accent);cursor:pointer}
+.plot-text{flex:1;font-size:13px;line-height:1.75;white-space:pre-wrap}
+.plot-tag-lbl{padding:2px 6px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap}
+.plot-tag-lbl.must{background:var(--accent-light);color:var(--accent);border:1px solid var(--accent)}
+.plot-tag-lbl.idea{background:var(--accent3-light);color:var(--accent3);border:1px solid var(--accent3)}
+.plot-del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:0 2px}
+.plot-del-btn:hover{color:var(--danger)}
+
+/* DRAFT */
+.draft-layout{display:flex;flex:1;overflow:hidden}
+.draft-sidebar{width:208px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface2)}
+.draft-sidebar-hdr{padding:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text2)}
+.draft-list{flex:1;overflow-y:auto}
+.draft-item{padding:9px 11px;border-bottom:1px solid var(--border);cursor:pointer;transition:all var(--t)}
+.draft-item:hover{background:var(--bg3)}
+.draft-item.active{background:var(--accent-light);border-left:3px solid var(--accent)}
+.draft-item-title{font-size:13px;font-weight:500;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft-item-meta{font-size:11px;color:var(--text3)}
+.draft-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.draft-toolbar{padding:7px 12px;border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:center;background:var(--surface2)}
+.draft-title-inp{flex:1;border:none;background:none;font-family:var(--font);font-size:14px;font-weight:700;color:var(--text);outline:none}
+.draft-content{flex:1;padding:18px 22px;font-size:14px;line-height:1.95;border:none;background:var(--surface);resize:none;outline:none;font-family:var(--font);color:var(--text);overflow-y:auto}
+.draft-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;color:var(--text3);font-size:13px}
+.draft-empty .icon{font-size:38px}
+
+/* CHAT */
+.chat-layout{display:flex;flex:1;overflow:hidden}
+.chat-sidebar{width:150px;flex-shrink:0;border-right:1px solid var(--border);padding:10px 6px;display:flex;flex-direction:column;gap:4px;background:var(--surface2)}
+.chat-mode-btn{padding:8px;border:1px solid var(--border);border-radius:var(--r2);background:var(--surface);color:var(--text2);cursor:pointer;font-family:var(--font);font-size:12px;text-align:center;transition:all var(--t);line-height:1.5}
+.chat-mode-btn.active{background:var(--accent-light);border-color:var(--accent);color:var(--accent);font-weight:500}
+.chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-hdr{padding:9px 16px;border-bottom:1px solid var(--border);background:var(--surface2);font-size:13px;color:var(--text2)}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.msg{display:flex;gap:7px}
+.msg.user{flex-direction:row-reverse}
+.msg-av{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--bg3);border:1px solid var(--border)}
+.msg-bubble{max-width:74%;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.8;white-space:pre-wrap}
+.msg.ai .msg-bubble{background:var(--surface);border:1px solid var(--border);border-radius:4px 14px 14px 14px}
+.msg.user .msg-bubble{background:var(--accent);color:#fff;border-radius:14px 4px 14px 14px}
+.chat-input-area{padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:7px;align-items:flex-end;background:var(--surface2)}
+.chat-inp{flex:1;min-height:38px;max-height:110px;field-sizing:content;border-radius:18px;padding:7px 14px;line-height:1.6}
+
+.progress-bar{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:6px;max-width:360px}
+.progress-inner{height:100%;background:var(--accent);border-radius:2px;transition:width .5s}
+
+#relation-canvas{width:100%;height:360px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);display:block}
+</style>
+</head>
+<body>
+<div class="notify" id="notify"></div>
+
+<div class="header">
+  <div class="logo">紡ぎ手 <span>BL小説執筆支援</span></div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('editor',this)">✏️ エディタ</button>
+    <button class="nav-tab" onclick="switchTab('settings',this)">⚙️ 設定・メモ</button>
+    <button class="nav-tab" onclick="switchTab('plot',this)">📌 展開メモ</button>
+    <button class="nav-tab" onclick="switchTab('draft',this)">📝 下書き</button>
+    <button class="nav-tab" onclick="switchTab('chat',this)">💬 チャット</button>
+  </nav>
+  <div class="header-right">
+    <span id="sync-status" style="font-size:10px;color:var(--text3);white-space:nowrap;display:none"></span>
+    <button class="btn-icon" onclick="toggleTheme()" id="theme-btn">🌙</button>
+    <button class="btn-icon" onclick="toggleApiBar()" title="APIキー管理" style="font-size:13px">🔑</button>
+    <button class="btn-icon" onclick="cloudSync()" title="クラウドに同期" id="sync-btn">☁️</button>
+    <button class="btn-icon" onclick="saveAll()" title="ローカル保存">💾</button>
+  </div>
+</div>
+
+<div class="api-bar" id="api-bar">
+  🔑 <span style="white-space:nowrap">Anthropic API Key（AI機能に必要・自動保存されます）</span>
+  <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+  <button class="btn btn-sm btn-primary" onclick="setApiKey()">保存</button>
+  <button class="btn-icon" onclick="document.getElementById('api-bar').style.display='none'" style="font-size:12px;color:var(--text3)">✕</button>
+</div>
+
+<div class="app-body">
+
+<!-- ====== EDITOR ====== -->
+<div class="panel active" id="panel-editor">
+  <div class="editor-layout">
+    <!-- スマホ用：目次トグル（PCでは非表示） -->
+    <div class="sp-tree-toggle" id="sp-tree-toggle" onclick="toggleSpTree()">
+      <span class="sp-tree-label">📚 目次を開く</span>
+      <span class="sp-tree-arrow">▼</span>
+    </div>
+    <div class="chapter-tree">
+      <div class="chapter-tree-header">
+        <span>📚 目次</span>
+        <button class="btn-icon" onclick="addChapter()" title="章を追加" style="font-size:14px;width:28px;height:28px">＋</button>
+      </div>
+      <div class="chapter-scroll" id="chapter-scroll"></div>
+      <button class="add-ch-btn" onclick="addChapter()">＋ 章を追加</button>
+    </div>
+    <div class="editor-main">
+      <div class="editor-toolbar">
+        <button class="btn btn-sm" onclick="generateOpening()">🪄 書き出し生成</button>
+        <button class="btn btn-sm" onclick="proofread()">🔍 文章添削</button>
+        <button class="btn btn-sm" onclick="proposeNext()">✨ 展開提案</button>
+        <button class="btn btn-sm" onclick="showBulletsInput()">📋 箇条書き→文章</button>
+        <span class="wc-bar" id="wc-total">0 文字</span>
+      </div>
+      <div class="ep-meta-bar">
+        <span style="color:var(--text3);white-space:nowrap;flex-shrink:0" id="ep-breadcrumb">— 未選択 —</span>
+        <span style="color:var(--border2);flex-shrink:0">｜</span>
+        <input id="ep-title-inp" placeholder="話タイトル" oninput="updateEpTitle(this.value)" />
+        <span class="wc-bar" id="wc-ep">0 文字</span>
+      </div>
+      <textarea class="main-editor" id="main-editor" placeholder="左の目次から話を選択、または章・話を追加してください" oninput="onEditorInput(this)"></textarea>
+      <!-- スマホ用：AI支援パネルトグル（PCでは非表示） -->
+      <div class="sp-side-toggle" id="sp-side-toggle" onclick="toggleSpSide()">
+        <span class="sp-tree-label">🤖 AI支援パネル</span>
+        <span class="sp-side-arrow">▲</span>
+      </div>
+    </div>
+    <div class="editor-side">
+      <div class="side-tabs">
+        <button class="side-tab active" onclick="switchSide('ai',this)">🤖 AI</button>
+        <button class="side-tab" onclick="switchSide('chars',this)">👥 キャラ</button>
+        <button class="side-tab" onclick="switchSide('world',this)">🌍 世界観</button>
+      </div>
+      <div class="side-panel active" id="side-ai">
+        <div id="ai-status" style="font-size:12px;color:var(--text3)">ツールバーからアクションを選んでください</div>
+        <div id="ai-options"></div>
+        <div id="ai-result"></div>
+        <div id="bullets-area" style="display:none;flex-direction:column;gap:7px">
+          <div class="section-title">箇条書き入力</div>
+          <textarea id="bullets-input" placeholder="・彼は剣を抜いた&#10;・目が合う&#10;・赤面する" style="min-height:90px;width:100%;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--bg2)"></textarea>
+          <button class="btn btn-primary btn-sm" onclick="runBullets()">文章を生成</button>
+        </div>
+      </div>
+      <div class="side-panel" id="side-chars">
+        <div class="section-title">登場キャラクター</div>
+        <div id="side-char-list"></div>
+      </div>
+      <div class="side-panel" id="side-world">
+        <div class="section-title">世界観メモ</div>
+        <textarea id="world-side" style="width:100%;min-height:100px;field-sizing:content;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--surface)" oninput="state.worldMemo=this.value;syncField('world-overview',this.value)"></textarea>
+        <div class="section-title" style="margin-top:8px">あらすじ</div>
+        <textarea id="synopsis-side" style="width:100%;min-height:80px;field-sizing:content;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--surface)" oninput="state.synopsis=this.value;syncField('synopsis-main',this.value)"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SETTINGS ====== -->
+<div class="panel" id="panel-settings">
+  <div class="settings-layout">
+    <div class="settings-nav">
+      <button class="settings-nav-btn active" onclick="switchSettings('chars',this)">👤 キャラクター</button>
+      <button class="settings-nav-btn" onclick="switchSettings('world',this)">🌍 世界観</button>
+      <button class="settings-nav-btn" onclick="switchSettings('relation',this)">🔗 相関図</button>
+      <button class="settings-nav-btn" onclick="switchSettings('story',this)">📖 作品情報</button>
+    </div>
+    <div class="settings-content">
+      <div class="settings-section active" id="settings-chars">
+        <h2>キャラクター設定</h2>
+        <p class="sub">タグを選んで「AIで自動生成」ボタンでキャラ設定を一括生成できます</p>
+        <div class="char-grid" id="char-grid"></div>
+        <button class="btn btn-sm" onclick="addChar()">＋ キャラクター追加</button>
+      </div>
+      <div class="settings-section" id="settings-world">
+        <h2>世界観設定</h2>
+        <p class="sub">異世界・舞台設定を記録します</p>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div><div class="section-title">世界の概要</div><textarea class="field-val" id="world-overview" style="width:100%;min-height:90px" oninput="state.worldMemo=this.value;syncField('world-side',this.value)"></textarea></div>
+          <div><div class="section-title">あらすじ</div><textarea class="field-val" id="synopsis-main" style="width:100%;min-height:110px" oninput="state.synopsis=this.value;syncField('synopsis-side',this.value)"></textarea></div>
+          <div><div class="section-title">用語集</div><textarea class="field-val" id="glossary" style="width:100%;min-height:80px"></textarea></div>
+          <div class="two-col">
+            <div><div class="section-title">時代・文明レベル</div><input type="text" class="field-val" id="era" style="width:100%" placeholder="中世〜近世" /></div>
+            <div><div class="section-title">魔法・特殊設定</div><input type="text" class="field-val" id="magic" style="width:100%" placeholder="チートなし、魔法あり" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section" id="settings-relation">
+        <h2>相関図</h2>
+        <p class="sub">キャラクター同士の関係を視覚化します</p>
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="drawRelation()">🔄 更新</button>
+          <button class="btn btn-sm" onclick="openRelationModal()">＋ 関係追加</button>
+        </div>
+        <canvas id="relation-canvas"></canvas>
+        <div id="relation-list" style="margin-top:10px;display:flex;flex-direction:column;gap:5px"></div>
+      </div>
+      <div class="settings-section" id="settings-story">
+        <h2>作品情報</h2>
+        <p class="sub">作品の基本情報</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div><div class="section-title">タイトル</div><input type="text" class="field-val" id="story-title" style="width:100%" placeholder="無声の騎士と声なき人" /></div>
+          <div><div class="section-title">目標文字数</div>
+            <input type="text" class="field-val" id="story-target" value="100000" style="width:180px" oninput="updateProgress()" />
+            <div class="progress-bar"><div class="progress-inner" id="progress-inner" style="width:0%"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px" id="progress-text">0 / 100,000 文字</div>
+          </div>
+          <div><div class="section-title">ジャンル・タグ</div><input type="text" class="field-val" id="story-tags" style="width:100%" value="BL, 異世界転生, 騎士団, ハンディキャップ, チートなし" /></div>
+          <div><div class="section-title">対象サイト</div><input type="text" class="field-val" id="story-site" style="width:100%" value="小説家になろう" /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== PLOT ====== -->
+<div class="panel" id="panel-plot">
+  <div class="plot-top">
+    <textarea id="plot-input" placeholder="入れたい展開・シーンのアイデアを書く…"></textarea>
+    <div class="plot-top-btns">
+      <button class="btn btn-sm btn-primary" onclick="addPlot('must')">必須</button>
+      <button class="btn btn-sm btn-green" onclick="addPlot('idea')">アイデア</button>
+    </div>
+  </div>
+  <div class="plot-filters">
+    <span style="font-size:12px;color:var(--text3)">絞り込み:</span>
+    <button class="btn btn-sm" id="pf-all" onclick="setPlotFilter('all',this)">すべて</button>
+    <button class="btn btn-sm" id="pf-must" onclick="setPlotFilter('must',this)">必須</button>
+    <button class="btn btn-sm" id="pf-idea" onclick="setPlotFilter('idea',this)">アイデア</button>
+    <button class="btn btn-sm" id="pf-done" onclick="setPlotFilter('done',this)">完了済み</button>
+    <button class="btn btn-sm" style="margin-left:auto" onclick="aiPlotIdeas()">🤖 AIアイデア提案</button>
+  </div>
+  <div class="plot-list" id="plot-list"></div>
+</div>
+
+<!-- ====== DRAFT ====== -->
+<div class="panel" id="panel-draft">
+  <div class="draft-layout">
+    <div class="draft-sidebar">
+      <div class="draft-sidebar-hdr">
+        <span>下書き一覧</span>
+        <button class="btn btn-sm btn-primary" onclick="addDraft()">＋</button>
+      </div>
+      <div class="draft-list" id="draft-list"></div>
+    </div>
+    <div class="draft-main" id="draft-main">
+      <div class="draft-empty"><div class="icon">📝</div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== CHAT ====== -->
+<div class="panel" id="panel-chat">
+  <div class="chat-layout">
+    <div class="chat-sidebar">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);padding:2px 6px 6px;letter-spacing:.1em">モード</div>
+      <button class="chat-mode-btn active" onclick="switchChatMode('plot',this)">📖 展開相談</button>
+      <button class="chat-mode-btn" id="cm-char1" onclick="switchChatMode('char1',this)">壁打ち<br>受け</button>
+      <button class="chat-mode-btn" id="cm-char2" onclick="switchChatMode('char2',this)">壁打ち<br>攻め</button>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <button class="btn btn-sm" style="width:100%" onclick="clearChat()">🗑️ クリア</button>
+      </div>
+    </div>
+    <div class="chat-main">
+      <div class="chat-hdr" id="chat-hdr">📖 展開をAIと一緒に考えましょう</div>
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg ai"><div class="msg-av">🤖</div><div class="msg-bubble">こんにちは！展開について一緒に考えましょう。どんなシーンを書きたいですか？</div></div>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-inp" id="chat-inp" placeholder="メッセージを入力… (Enterで送信、Shift+Enterで改行)" onkeydown="chatKeydown(event)"></textarea>
+        <button class="btn btn-primary" onclick="sendChat()" style="height:38px">送信</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- app-body -->
+
+<!-- ボトムナビ（スマホ用） -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="bottom-nav-btn active" data-tab="editor" onclick="switchTabMobile('editor',this)"><span class="bn-icon">✏️</span><span class="bn-label">執筆</span></button>
+  <button class="bottom-nav-btn" data-tab="settings" onclick="switchTabMobile('settings',this)"><span class="bn-icon">⚙️</span><span class="bn-label">設定</span></button>
+  <button class="bottom-nav-btn" data-tab="plot" onclick="switchTabMobile('plot',this)"><span class="bn-icon">📌</span><span class="bn-label">展開</span></button>
+  <button class="bottom-nav-btn" data-tab="draft" onclick="switchTabMobile('draft',this)"><span class="bn-icon">📝</span><span class="bn-label">下書き</span></button>
+  <button class="bottom-nav-btn" data-tab="chat" onclick="switchTabMobile('chat',this)"><span class="bn-icon">💬</span><span class="bn-label">チャット</span></button>
+</nav>
+
+<!-- MODAL: 展開提案 -->
+<div class="modal-overlay" id="modal-propose">
+  <div class="modal">
+    <h3>✨ 次の展開を選んでください</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">この後どのような方向に進めたいですか？</p>
+    <div id="propose-opts" style="display:flex;flex-direction:column;gap:7px"></div>
+    <div style="margin-top:10px"><textarea id="propose-custom" placeholder="またはカスタム展開を入力…" style="width:100%;min-height:55px;field-sizing:content;border:1px solid var(--border);border-radius:var(--r2);padding:7px;background:var(--bg2)"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-propose')">キャンセル</button>
+      <button class="btn btn-primary" onclick="applyProposal()">この展開で続ける</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 添削 -->
+<div class="modal-overlay" id="modal-proofread">
+  <div class="modal" style="width:560px">
+    <h3>🔍 文章添削結果</h3>
+    <div id="proofread-result" style="font-size:13px;line-height:1.85;white-space:pre-wrap;background:var(--bg2);padding:12px;border-radius:var(--r2);max-height:48vh;overflow-y:auto;margin-bottom:10px"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-proofread')">閉じる</button>
+      <button class="btn btn-primary" onclick="applyProofread()">修正文を適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 相関追加 -->
+<div class="modal-overlay" id="modal-relation">
+  <div class="modal">
+    <h3>🔗 関係を追加</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <div><div class="field-label" style="margin-bottom:4px">キャラクターA</div><select id="rel-a" class="field-val" style="width:100%;height:36px"></select></div>
+      <div><div class="field-label" style="margin-bottom:4px">関係の説明</div><input type="text" id="rel-desc" class="field-val" style="width:100%" placeholder="を守りたいと思っている" /></div>
+      <div><div class="field-label" style="margin-bottom:4px">キャラクターB</div><select id="rel-b" class="field-val" style="width:100%;height:36px"></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-relation')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveRelation()">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: タグプリセット -->
+<div class="modal-overlay" id="modal-tags">
+  <div class="modal" style="width:460px">
+    <h3 id="tag-modal-title">タグを選ぶ・追加する</h3>
+    <div id="tag-modal-body" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal('modal-tags')">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+// ================================================
+// STATE
+// ================================================
+let state = {
+  theme:'light', apiKey:'',
+  chapters:[
+    { id:'ch1', title:'第一章 出会い', open:true, episodes:[
+      { id:'ep1', title:'第1話 救出', content:'', wordCount:0 }
+    ]}
+  ],
+  currentEpId:'ep1',
+  chars:[
+    { id:'c1', name:'柊透（ひいらぎとおる）', role:'受け', emoji:'🌿',
+      age:'24', height:'168cm', hair:'黒髪・やや長め', eyes:'薄茶色',
+      personality:'物静か、観察眼が鋭い、意志が強い、涙もろい一面も',
+      background:'現代日本から異世界に転生。チートなし。人買いに捕まり喉を潰されたため声が出せない。文字と身振りで意思疎通する。',
+      note:'声が出せないがその分表情や目が雄弁。笑顔は武器になりうる。',
+      tags:[{label:'受け',cat:'role'},{label:'声なし',cat:'role'},{label:'物静か',cat:'personality'},{label:'意志強',cat:'personality'},{label:'黒髪',cat:'body'},{label:'異世界転生',cat:'background'}]
+    },
+    { id:'c2', name:'アルド・ヴァルツ', role:'攻め', emoji:'⚔️',
+      age:'28', height:'185cm', hair:'金髪・短め', eyes:'青灰色',
+      personality:'寡黙で誠実、責任感が強い、不器用な優しさがある',
+      background:'他国の騎士団長。奴隷商人の情報を追う任務中に透と出会い保護する。',
+      note:'最初は任務の一環として保護したが、透の強さに惹かれていく。',
+      tags:[{label:'攻め',cat:'role'},{label:'騎士',cat:'background'},{label:'寡黙',cat:'personality'},{label:'金髪',cat:'body'},{label:'誠実',cat:'personality'}]
+    }
+  ],
+  relations:[{a:'c1',b:'c2',desc:'に保護される・惹かれていく'}],
+  plotItems:[
+    {id:'p1',text:'透とアルドの初対面シーン（奴隷商人の馬車から救出）',tag:'must',done:false},
+    {id:'p2',text:'透が初めて文字でコミュニケーションを取る感動シーン',tag:'must',done:false},
+    {id:'p3',text:'アルドが透の過去（喉のこと）を知るシーン',tag:'must',done:false},
+    {id:'p4',text:'騎士団員たちと透が徐々に打ち解けていく日常回',tag:'idea',done:false},
+    {id:'p5',text:'透が現代知識を活かして貢献するシーン',tag:'idea',done:false},
+  ],
+  drafts:[], currentDraftId:null,
+  chatMode:'plot', chatHistory:{plot:[],char1:[],char2:[]},
+  worldMemo:'中世ファンタジー異世界。魔法存在・テクノロジーは中世水準。隣国間の緊張が高い。奴隷制度が問題になっている。',
+  synopsis:'異世界に転生した青年・透は、チートもなく人買いに喉を潰されてしまう。言葉を失った彼を、他国の騎士団長アルドが偶然救出。護送中に少しずつ心が近づいていく…',
+  plotFilter:'all', selectedProposal:null, proofreadFixed:'',
+  glossary:'', era:'中世〜近世', magic:'チートなし、魔法あり',
+  storyTitle:'', storyTarget:'100000',
+  storyTags:'BL, 異世界転生, 騎士団, ハンディキャップ, チートなし', storySite:'小説家になろう',
+};
+
+// tag definition
+const TCATS = {
+  role:       {label:'役割',       color:'cat-role',        presets:['攻め','受け','脇役','ライバル','師匠','幼なじみ','ヒロイン']},
+  personality:{label:'性格',       color:'cat-personality', presets:['物静か','明るい','ツンデレ','寡黙','誠実','天然','高慢','優しい','クール','純粋','意志強','涙もろい','傲慢','臆病']},
+  body:       {label:'外見',       color:'cat-body',        presets:['黒髪','金髪','銀髪','赤髪','茶髪','白髪','長髪','短髪','長身','小柄','碧眼','茶眼','金眼','傷あり','細身','筋肉質']},
+  background: {label:'バックグラウンド',color:'cat-background',presets:['異世界転生','騎士','魔法使い','平民','貴族','孤児','軍人','商人','盗賊','声なし','元奴隷','聖職者','冒険者']},
+  misc:       {label:'その他',     color:'cat-misc',        presets:['チートなし','秘密あり','過去の傷','鍛錬中','料理上手','音楽好き','読書家','不器用','義理堅い']},
+};
+
+let _tagCharId = null;
+
+// ================================================
+// SUPABASE
+// ================================================
+const SB_URL = 'https://yqhwccbxjlenvcywtzei.supabase.co';
+const SB_KEY = 'sb_publishable_8yXEmYGMw-TovoZORx9-mA_ewxBrjlZ';
+const SB_ROW = 'main'; // 1行に全データを保存
+
+async function sbFetch(method, body=null){
+  const opts = {
+    method,
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': method==='POST' ? 'resolution=merge-duplicates' : '',
+    },
+  };
+  if(body) opts.body = JSON.stringify(body);
+  const url = SB_URL + '/rest/v1/bl_novel_data' + (method==='GET' ? '?id=eq.' + SB_ROW + '&select=data' : '');
+  return fetch(url, opts);
+}
+
+function setSyncStatus(msg, color='var(--text3)'){
+  const el = document.getElementById('sync-status');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = color;
+  el.style.display = msg ? 'inline' : 'none';
+}
+
+async function cloudSync(){
+  const btn = document.getElementById('sync-btn');
+  btn.textContent = '⏳';
+  setSyncStatus('同期中…');
+  try{
+    gatherFields();
+    // まずクラウドのデータを取得（更新日時を比較）
+    const getRes = await sbFetch('GET');
+    const remote = await getRes.json();
+    const remoteData = remote[0]?.data;
+
+    if(remoteData && remoteData.updatedAt && state.updatedAt &&
+       new Date(remoteData.updatedAt) > new Date(state.updatedAt)){
+      // クラウドの方が新しい → ダウンロード確認
+      if(confirm('☁️ クラウドにより新しいデータがあります。\n\n「OK」→ クラウドのデータを読み込む\n「キャンセル」→ 今のデータをアップロード')){
+        await downloadFromCloud(remoteData);
+        return;
+      }
+    }
+    // アップロード
+    await uploadToCloud();
+  } catch(e){
+    notify('❌ 同期エラー: ' + e.message);
+    setSyncStatus('同期失敗', 'var(--danger)');
+    btn.textContent = '☁️';
+  }
+}
+
+async function uploadToCloud(){
+  const btn = document.getElementById('sync-btn');
+  state.updatedAt = new Date().toISOString();
+  const saveData = {...state, apiKey:''}; // APIキーはクラウドに保存しない
+  const res = await sbFetch('POST', { id: SB_ROW, data: saveData, updated_at: state.updatedAt });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  localStorage.setItem('bl_novel_v4', JSON.stringify(state));
+  notify('☁️ クラウドに保存しました');
+  setSyncStatus('☁️ 同期済み ' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'}), 'var(--accent3)');
+  btn.textContent = '☁️';
+}
+
+async function downloadFromCloud(data){
+  const btn = document.getElementById('sync-btn');
+  const apiKey = state.apiKey; // APIキーはローカルのものを維持
+  Object.assign(state, data);
+  state.apiKey = apiKey;
+  localStorage.setItem('bl_novel_v4', JSON.stringify(state));
+  // UI更新
+  applyTheme();
+  renderChapterTree();
+  renderCharGrid();
+  renderSideChars();
+  renderPlotList();
+  renderDraftList();
+  loadCurrentEp();
+  fillFields();
+  updateChatButtons();
+  notify('☁️ クラウドからデータを読み込みました');
+  setSyncStatus('☁️ 同期済み', 'var(--accent3)');
+  btn.textContent = '☁️';
+}
+
+async function autoSyncOnLoad(){
+  setSyncStatus('☁️ 確認中…');
+  try{
+    const getRes = await sbFetch('GET');
+    if(!getRes.ok) { setSyncStatus(''); return; }
+    const remote = await getRes.json();
+    const remoteData = remote[0]?.data;
+    if(!remoteData) { setSyncStatus(''); return; }
+
+    const localUpdated = state.updatedAt ? new Date(state.updatedAt) : new Date(0);
+    const remoteUpdated = remoteData.updatedAt ? new Date(remoteData.updatedAt) : new Date(0);
+
+    if(remoteUpdated > localUpdated){
+      // クラウドが新しい → 自動で読み込む
+      const apiKey = state.apiKey;
+      Object.assign(state, remoteData);
+      state.apiKey = apiKey;
+      localStorage.setItem('bl_novel_v4', JSON.stringify(state));
+      applyTheme();
+      renderChapterTree();
+      renderCharGrid();
+      renderSideChars();
+      renderPlotList();
+      renderDraftList();
+      loadCurrentEp();
+      fillFields();
+      updateChatButtons();
+      notify('☁️ 最新データをクラウドから読み込みました');
+      setSyncStatus('☁️ クラウドから読込済み', 'var(--accent3)');
+    } else {
+      setSyncStatus('☁️ 最新', 'var(--accent3)');
+      setTimeout(()=>setSyncStatus(''),3000);
+    }
+  } catch(e){
+    setSyncStatus(''); // エラー時は無視
+  }
+}
+
+// ================================================
+// SAVE / LOAD
+// ================================================
+function saveAll(){
+  gatherFields();
+  state.updatedAt = new Date().toISOString();
+  localStorage.setItem('bl_novel_v4', JSON.stringify(state));
+  notify('💾 保存しました');
+}
+function loadState(){
+  const raw = localStorage.getItem('bl_novel_v4');
+  if(!raw) return;
+  try{ Object.assign(state, JSON.parse(raw)); }catch(e){}
+  // APIキーは別キーから復元
+  const savedKey = localStorage.getItem('bl_api_key');
+  if(savedKey) state.apiKey = savedKey;
+}
+function gatherFields(){
+  const g = id => { const el=document.getElementById(id); return el?el.value:null; };
+  if(g('world-overview')) state.worldMemo=g('world-overview');
+  if(g('synopsis-main'))  state.synopsis=g('synopsis-main');
+  if(g('glossary'))       state.glossary=g('glossary');
+  if(g('era'))            state.era=g('era');
+  if(g('magic'))          state.magic=g('magic');
+  if(g('story-title'))    state.storyTitle=g('story-title');
+  if(g('story-target'))   state.storyTarget=g('story-target');
+  if(g('story-tags'))     state.storyTags=g('story-tags');
+  if(g('story-site'))     state.storySite=g('story-site');
+}
+function syncField(id,val){ const el=document.getElementById(id); if(el&&el.value!==val) el.value=val; }
+
+// ================================================
+// INIT
+// ================================================
+window.onload=()=>{
+  loadState();
+  applyTheme();
+  renderChapterTree();
+  renderCharGrid();
+  renderSideChars();
+  renderPlotList();
+  renderDraftList();
+  loadCurrentEp();
+  fillFields();
+  updateChatButtons();
+  // APIキーが保存済みなら入力欄を隠す
+  if(state.apiKey){
+    document.getElementById('api-key-input').value='••••••••';
+    document.getElementById('api-bar').style.display='none';
+  }
+  // スマホ用モバイルUI初期化
+  initMobileUI();
+  // クラウド自動同期チェック
+  autoSyncOnLoad();
+  // 定期保存（ローカル + 5分ごとにクラウド）
+  setInterval(saveAll, 30000);
+  setInterval(()=>uploadToCloud().catch(()=>{}), 5*60*1000);
+};
+function fillFields(){
+  syncField('world-overview',state.worldMemo); syncField('world-side',state.worldMemo);
+  syncField('synopsis-main',state.synopsis);   syncField('synopsis-side',state.synopsis);
+  syncField('glossary',state.glossary);
+  syncField('era',state.era); syncField('magic',state.magic);
+  syncField('story-title',state.storyTitle); syncField('story-target',state.storyTarget);
+  syncField('story-tags',state.storyTags); syncField('story-site',state.storySite);
+}
+
+// ================================================
+// THEME / TAB
+// ================================================
+function toggleTheme(){ state.theme=state.theme==='light'?'dark':'light'; applyTheme(); }
+function applyTheme(){ document.documentElement.setAttribute('data-theme',state.theme); document.getElementById('theme-btn').textContent=state.theme==='dark'?'☀️':'🌙'; }
+
+function toggleApiBar(){
+  const bar=document.getElementById('api-bar');
+  const isHidden=bar.style.display==='none'||bar.style.display==='';
+  if(isHidden){
+    bar.style.display='flex';
+    // 保存済みキーがあれば●で表示、削除ボタンも表示
+    if(state.apiKey){
+      document.getElementById('api-key-input').value='••••••••';
+      // 削除ボタンが未追加なら追加
+      if(!document.getElementById('api-clear-btn')){
+        const clearBtn=document.createElement('button');
+        clearBtn.id='api-clear-btn';
+        clearBtn.className='btn btn-sm btn-danger';
+        clearBtn.textContent='🗑️ 削除';
+        clearBtn.onclick=clearApiKey;
+        bar.insertBefore(clearBtn, bar.querySelector('.btn-icon'));
+      }
+    }
+  } else {
+    bar.style.display='none';
+  }
+}
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active'); btn.classList.add('active');
+  if(tab==='settings') renderCharGrid();
+  if(tab==='settings') setTimeout(()=>{ if(document.getElementById('settings-relation').classList.contains('active')) drawRelation(); },50);
+}
+function switchSide(tab,btn){
+  document.querySelectorAll('.side-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.side-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('side-'+tab).classList.add('active'); btn.classList.add('active');
+}
+function switchSettings(s,btn){
+  document.querySelectorAll('.settings-section').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.settings-nav-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('settings-'+s).classList.add('active'); btn.classList.add('active');
+  if(s==='relation') setTimeout(drawRelation,80);
+}
+
+// ================================================
+// MOBILE UI
+// ================================================
+function isMobile(){ return window.innerWidth<=768; }
+
+function switchTabMobile(tab,btn){
+  // パネル切替はPC版と共通処理
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  // ボトムナビのアクティブ
+  document.querySelectorAll('.bottom-nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // PC版ナビも同期
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  const map={'editor':0,'settings':1,'plot':2,'draft':3,'chat':4};
+  const navTabs=document.querySelectorAll('.nav-tab');
+  if(navTabs[map[tab]]) navTabs[map[tab]].classList.add('active');
+  if(tab==='settings') renderCharGrid();
+}
+
+function applyMobileLayout(){
+  const mobile = window.innerWidth <= 768;
+  // トグルボタンの表示切り替え
+  const treeToggle = document.getElementById('sp-tree-toggle');
+  const sideToggle = document.getElementById('sp-side-toggle');
+  if(treeToggle) treeToggle.style.display = mobile ? 'flex' : 'none';
+  if(sideToggle) sideToggle.style.display = mobile ? 'flex' : 'none';
+  // ボトムナビの表示切り替え
+  const bn = document.getElementById('bottom-nav');
+  if(bn) bn.style.display = mobile ? 'flex' : 'none';
+  // chapter-tree と editor-side の表示制御
+  const tree = document.querySelector('.chapter-tree');
+  const side = document.querySelector('.editor-side');
+  if(mobile){
+    // スマホ：初期は非表示（トグルで開く）
+    if(tree && !tree.classList.contains('sp-open')) tree.style.display = 'none';
+    if(side && !side.classList.contains('sp-open')) side.style.display = 'none';
+  } else {
+    // PC：常に表示
+    if(tree){ tree.style.display = ''; tree.classList.remove('sp-open'); }
+    if(side){ side.style.display = ''; side.classList.remove('sp-open'); }
+    // トグルラベルもリセット
+    const tl = treeToggle?.querySelector('.sp-tree-label');
+    if(tl) tl.textContent = '📚 目次を開く';
+    treeToggle?.classList.remove('open');
+    sideToggle?.classList.remove('open');
+  }
+}
+function initMobileUI(){
+  applyMobileLayout();
+}
+
+// 章ツリートグル（スマホ用）
+function toggleSpTree(){
+  const tree=document.querySelector('.chapter-tree');
+  const toggle=document.getElementById('sp-tree-toggle');
+  if(!tree||!toggle) return;
+  const isOpen = tree.style.display === 'block' || tree.classList.contains('sp-open');
+  tree.style.display = isOpen ? 'none' : 'block';
+  tree.classList.toggle('sp-open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+  toggle.querySelector('.sp-tree-label').textContent = isOpen ? '📚 目次を開く' : '📚 目次を閉じる';
+}
+
+// AI支援パネルトグル（スマホ用）
+function toggleSpSide(){
+  const side=document.querySelector('.editor-side');
+  const toggle=document.getElementById('sp-side-toggle');
+  if(!side||!toggle) return;
+  const isOpen = side.style.display === 'block' || side.classList.contains('sp-open');
+  side.style.display = isOpen ? 'none' : 'block';
+  side.classList.toggle('sp-open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+  toggle.querySelector('.sp-side-arrow').textContent = isOpen ? '▲' : '▼';
+}
+
+window.addEventListener('resize',()=>{
+  applyMobileLayout();
+  if(document.getElementById('settings-relation')?.classList.contains('active')) drawRelation();
+});
+
+// ================================================
+// API
+// ================================================
+function setApiKey(){
+  const v=document.getElementById('api-key-input').value.trim();
+  if(v&&!v.startsWith('•')){
+    state.apiKey=v;
+    // APIキーは別キーで安全に保存
+    localStorage.setItem('bl_api_key', v);
+  }
+  document.getElementById('api-bar').style.display='none';
+  notify('✅ APIキーを保存しました（次回から自動入力されます）');
+}
+function clearApiKey(){
+  state.apiKey='';
+  localStorage.removeItem('bl_api_key');
+  document.getElementById('api-key-input').value='';
+  document.getElementById('api-bar').style.display='flex';
+  notify('🗑️ APIキーを削除しました');
+}
+async function callClaude(messages,system=''){
+  if(!state.apiKey){ notify('⚠️ APIキーを設定してください'); throw new Error('no key'); }
+  const body={model:'claude-sonnet-4-20250514',max_tokens:1000,messages};
+  if(system) body.system=system;
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!res.ok) throw new Error(await res.text());
+  return (await res.json()).content.map(c=>c.text||'').join('');
+}
+function buildCtx(){
+  const chars=state.chars.map(c=>`【${c.role}】${c.name}（${c.age},${c.height}）タグ:${(c.tags||[]).map(t=>t.label).join('、')} 性格:${c.personality} 背景:${c.background}`).join('\n');
+  return `【作品設定】世界観:${state.worldMemo}\nあらすじ:${state.synopsis}\n\nキャラクター:\n${chars}`;
+}
+
+// ================================================
+// CHAPTER / EPISODE
+// ================================================
+function renderChapterTree(){
+  const sc=document.getElementById('chapter-scroll');
+  sc.innerHTML='';
+  state.chapters.forEach((ch,ci)=>{
+    const grp=document.createElement('div'); grp.className='ch-group';
+    const hdr=document.createElement('div');
+    hdr.className='ch-header'+(ch.open?' active-ch':'');
+    hdr.innerHTML=`<span class="ch-toggle${ch.open?' open':''}">▶</span>
+      <span class="ch-title-text" title="${ch.title}">${ch.title}</span>
+      <span class="ch-actions">
+        <button class="ch-act-btn" onclick="event.stopPropagation();renameChapter(${ci})" title="章名変更">✏️</button>
+        <button class="ch-act-btn" onclick="event.stopPropagation();removeChapter(${ci})" title="削除">✕</button>
+      </span>`;
+    hdr.onclick=()=>{ch.open=!ch.open;renderChapterTree();};
+    const epl=document.createElement('div'); epl.className='ep-list'+(ch.open?' open':'');
+    ch.episodes.forEach((ep,ei)=>{
+      const ei_=document.createElement('div');
+      ei_.className='ep-item'+(state.currentEpId===ep.id?' active':'');
+      ei_.innerHTML=`<span class="ep-title" title="${ep.title}">${ep.title}</span>
+        <span class="ep-actions">
+          <button class="ch-act-btn" onclick="event.stopPropagation();renameEp(${ci},${ei})" title="話名変更">✏️</button>
+          <button class="ch-act-btn" onclick="event.stopPropagation();removeEp(${ci},${ei})" title="削除">✕</button>
+        </span>`;
+      ei_.onclick=()=>selectEp(ep.id);
+      epl.appendChild(ei_);
+    });
+    const aeb=document.createElement('button'); aeb.className='add-ep-btn'; aeb.textContent='＋ 話を追加'; aeb.onclick=()=>addEpisode(ci);
+    epl.appendChild(aeb); grp.appendChild(hdr); grp.appendChild(epl); sc.appendChild(grp);
+  });
+  updateProgress();
+}
+function addChapter(){
+  const n=state.chapters.length+1;
+  const title=prompt('章タイトル',`第${n}章`); if(!title) return;
+  const epId='ep'+Date.now();
+  state.chapters.push({id:'ch'+Date.now(),title,open:true,episodes:[{id:epId,title:'第1話',content:'',wordCount:0}]});
+  renderChapterTree(); selectEp(epId);
+}
+function renameChapter(ci){ const t=prompt('新しい章タイトル',state.chapters[ci].title); if(t){state.chapters[ci].title=t;renderChapterTree();} }
+function removeChapter(ci){
+  if(!confirm(`「${state.chapters[ci].title}」を削除しますか？含まれる話も全て削除されます。`)) return;
+  state.chapters.splice(ci,1); state.currentEpId=state.chapters[0]?.episodes[0]?.id||null;
+  renderChapterTree(); loadCurrentEp();
+}
+function addEpisode(ci){
+  const ch=state.chapters[ci], n=ch.episodes.length+1;
+  const title=prompt('話タイトル',`第${n}話`); if(!title) return;
+  const epId='ep'+Date.now(); ch.episodes.push({id:epId,title,content:'',wordCount:0}); ch.open=true;
+  renderChapterTree(); selectEp(epId);
+}
+function renameEp(ci,ei){ const t=prompt('新しい話タイトル',state.chapters[ci].episodes[ei].title); if(t){state.chapters[ci].episodes[ei].title=t;renderChapterTree();loadCurrentEp();} }
+function removeEp(ci,ei){
+  const ep=state.chapters[ci].episodes[ei];
+  if(!confirm(`「${ep.title}」を削除しますか？`)) return;
+  state.chapters[ci].episodes.splice(ei,1);
+  if(state.currentEpId===ep.id) state.currentEpId=state.chapters[ci].episodes[0]?.id||state.chapters[0]?.episodes[0]?.id||null;
+  renderChapterTree(); loadCurrentEp();
+}
+function selectEp(epId){ saveCurrentEp(); state.currentEpId=epId; renderChapterTree(); loadCurrentEp(); }
+function findEp(id){ for(const ch of state.chapters) for(const ep of ch.episodes) if(ep.id===id) return {ep,ch}; return null; }
+function loadCurrentEp(){
+  const editor=document.getElementById('main-editor');
+  const bc=document.getElementById('ep-breadcrumb'), ti=document.getElementById('ep-title-inp');
+  if(!state.currentEpId){editor.value='';bc.textContent='— 未選択 —';ti.value='';return;}
+  const found=findEp(state.currentEpId);
+  if(!found){editor.value='';return;}
+  editor.value=found.ep.content||'';
+  ti.value=found.ep.title;
+  bc.textContent=found.ch.title;
+  updateEpWC(found.ep.content||'');
+}
+function saveCurrentEp(){
+  if(!state.currentEpId) return;
+  const f=findEp(state.currentEpId); if(!f) return;
+  const c=document.getElementById('main-editor').value;
+  f.ep.content=c; f.ep.wordCount=c.replace(/\s/g,'').length;
+}
+function onEditorInput(el){ saveCurrentEp(); updateEpWC(el.value); updateProgress(); }
+function updateEpWC(t){
+  const c=t.replace(/\s/g,'').length;
+  document.getElementById('wc-ep').textContent=c.toLocaleString()+' 文字';
+  document.getElementById('wc-total').textContent=getTotalWC().toLocaleString()+' 文字 (全体)';
+}
+function getTotalWC(){ let t=0; state.chapters.forEach(ch=>ch.episodes.forEach(ep=>{t+=(ep.content||'').replace(/\s/g,'').length;})); return t; }
+function updateEpTitle(v){ if(!state.currentEpId) return; const f=findEp(state.currentEpId); if(f){f.ep.title=v;renderChapterTree();} }
+function updateProgress(){
+  const total=getTotalWC(), target=parseInt(document.getElementById('story-target')?.value||'100000')||100000;
+  const pct=Math.min(100,Math.round(total/target*100));
+  const pi=document.getElementById('progress-inner'), pt=document.getElementById('progress-text');
+  if(pi) pi.style.width=pct+'%';
+  if(pt) pt.textContent=`${total.toLocaleString()} / ${target.toLocaleString()} 文字（${pct}%）`;
+}
+function getEpText(){ const f=findEp(state.currentEpId); return f?f.ep.content||'':''; }
+
+// ================================================
+// AI FEATURES
+// ================================================
+function setAIS(msg,spin=false){ document.getElementById('ai-status').innerHTML=spin?`<span class="spin">⏳</span> ${msg}`:msg; }
+
+async function generateOpening(){
+  setAIS('🪄 書き出しを生成中…',true);
+  try{
+    const txt=await callClaude([{role:'user',content:'この設定でなろう系BL小説の書き出し（300〜400字）を3パターン提案。各パターンは---で区切り、番号と1行説明を頭につけて。'}],buildCtx());
+    const opts=txt.split(/---+/).map(s=>s.trim()).filter(Boolean);
+    renderAIOpts(opts,sel=>{
+      const ed=document.getElementById('main-editor');
+      ed.value=(ed.value?ed.value+'\n\n':'')+sel.replace(/^パターン\d+[^\n]*\n/,'').trim();
+      onEditorInput(ed); notify('✅ 書き出しを挿入しました');
+    });
+    setAIS('書き出しパターンを選択してください');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+
+async function proofread(){
+  const txt=getEpText(); if(!txt.trim()){notify('⚠️ 本文が空です');return;}
+  setAIS('🔍 添削中…',true);
+  try{
+    const r=await callClaude([{role:'user',content:`以下の小説テキストを添削してください。日本語の自然さ・なろう系BLとしての読みやすさ・文体の統一感を中心に。修正箇所と理由を示した後、【修正版】として全体の修正文を出してください。\n\n---\n${txt.slice(0,2000)}`}],buildCtx());
+    state.proofreadFixed=r;
+    document.getElementById('proofread-result').textContent=r;
+    document.getElementById('modal-proofread').classList.add('open');
+    setAIS('添削完了');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+function applyProofread(){
+  const m=state.proofreadFixed.match(/【修正版】([\s\S]+)/);
+  if(m){const ed=document.getElementById('main-editor');ed.value=m[1].trim();onEditorInput(ed);}
+  closeModal('modal-proofread'); notify('✅ 修正文を適用しました');
+}
+
+async function proposeNext(){
+  setAIS('✨ 展開を提案中…',true);
+  try{
+    const r=await callClaude([{role:'user',content:`以下の続きの展開を5つ提案してください。各展開は1〜2行で番号付きリスト。\n\n---現在の本文末尾---\n${getEpText().slice(-500)||'（まだ本文なし）'}`}],buildCtx());
+    const lines=r.split('\n').filter(l=>/^\d+[.．、]/.test(l.trim()));
+    const opts=lines.map(l=>l.replace(/^\d+[.．、]\s*/,'').trim()).filter(Boolean);
+    state.selectedProposal=null;
+    const con=document.getElementById('propose-opts'); con.innerHTML='';
+    opts.forEach(opt=>{
+      const d=document.createElement('div'); d.className='ai-option'; d.textContent=opt;
+      d.onclick=()=>{con.querySelectorAll('.ai-option').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');state.selectedProposal=opt;};
+      con.appendChild(d);
+    });
+    document.getElementById('modal-propose').classList.add('open'); setAIS('展開提案完了');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+async function applyProposal(){
+  const custom=document.getElementById('propose-custom').value.trim();
+  const chosen=custom||state.selectedProposal;
+  if(!chosen){notify('⚠️ 展開を選択またはカスタム入力してください');return;}
+  closeModal('modal-propose'); setAIS('📝 続きを生成中…',true);
+  try{
+    const r=await callClaude([{role:'user',content:`以下の展開方針で続きのシーン（400〜600字）を書いてください。\n展開: ${chosen}\n\n現在の本文末尾:\n${getEpText().slice(-600)||'（まだ本文なし）'}`}],buildCtx());
+    const ed=document.getElementById('main-editor');
+    ed.value=(ed.value?ed.value+'\n\n':'')+r.trim();
+    onEditorInput(ed); setAIS('✅ 続きを挿入しました');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+
+function showBulletsInput(){
+  switchSide('ai',document.querySelector('.side-tab'));
+  document.querySelectorAll('.side-tab').forEach((t,i)=>{i===0?t.classList.add('active'):t.classList.remove('active');});
+  document.getElementById('bullets-area').style.display='flex';
+  setAIS('箇条書きを入力して「文章を生成」を押してください');
+}
+async function runBullets(){
+  const bl=document.getElementById('bullets-input').value.trim();
+  if(!bl){notify('⚠️ 箇条書きを入力してください');return;}
+  setAIS('📝 文章を生成中…',true);
+  try{
+    const r=await callClaude([{role:'user',content:`以下の箇条書きをなろう系BL小説の地の文に変換してください（三人称）。\n\n${bl}`}],buildCtx());
+    const div=document.getElementById('ai-result');
+    div._text=r.trim();
+    div.innerHTML=`<div class="ai-result-box">${r.trim()}</div><button class="btn btn-sm btn-primary" style="margin-top:7px" onclick="insertAIText(this)">本文に挿入</button>`;
+    setAIS('✅ 文章が生成されました');
+  }catch(e){setAIS('❌ '+e.message);}
+}
+function insertAIText(btn){
+  const t=btn.parentElement._text||'';
+  const ed=document.getElementById('main-editor');
+  ed.value=(ed.value?ed.value+'\n\n':'')+t; onEditorInput(ed); notify('✅ 本文に挿入しました');
+}
+function renderAIOpts(opts,onClick){
+  const con=document.getElementById('ai-options'); con.innerHTML='';
+  opts.forEach(opt=>{
+    const d=document.createElement('div'); d.className='ai-option'; d.textContent=opt.slice(0,220);
+    d.onclick=()=>onClick(opt); con.appendChild(d);
+  });
+}
+
+// ================================================
+// CHARACTER
+// ================================================
+function renderCharGrid(){
+  const grid=document.getElementById('char-grid'); grid.innerHTML='';
+  state.chars.forEach((c,i)=>{
+    const box=document.createElement('div'); box.className='char-box';
+    box.innerHTML=`
+    <div class="char-box-header">
+      <div class="char-avatar" onclick="cycleEmoji(${i})" title="絵文字変更">${c.emoji}</div>
+      <div class="char-header-info">
+        <input class="char-name-inp" value="${c.name}" placeholder="キャラクター名" oninput="state.chars[${i}].name=this.value;renderSideChars()" />
+        <input class="char-role-inp" value="${c.role}" placeholder="攻め / 受け / その他" oninput="state.chars[${i}].role=this.value" />
+      </div>
+    </div>
+    <div class="char-box-body">
+      <div class="field-row">
+        <div class="field-label">タグ（クリックで削除）</div>
+        <div class="tags-area" id="tags-${c.id}">${buildTagsHTML(c,i)}</div>
+        <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap">
+          <button class="btn btn-xs" onclick="openTagModal('${c.id}')">＋ タグ追加・プリセット</button>
+        </div>
+      </div>
+      <button class="btn btn-sm" onclick="aiGenChar(${i})" style="background:var(--accent-light);color:var(--accent);border-color:var(--accent2)">🤖 タグからAI自動生成</button>
+      <div class="two-col">
+        <div class="field-row"><div class="field-label">年齢</div><input type="text" class="field-val" value="${c.age}" placeholder="24歳" oninput="state.chars[${i}].age=this.value" style="width:100%"/></div>
+        <div class="field-row"><div class="field-label">身長</div><input type="text" class="field-val" value="${c.height}" placeholder="168cm" oninput="state.chars[${i}].height=this.value" style="width:100%"/></div>
+      </div>
+      <div class="two-col">
+        <div class="field-row"><div class="field-label">髪色・髪型</div><input type="text" class="field-val" value="${c.hair}" placeholder="黒髪" oninput="state.chars[${i}].hair=this.value" style="width:100%"/></div>
+        <div class="field-row"><div class="field-label">瞳の色</div><input type="text" class="field-val" value="${c.eyes||''}" placeholder="薄茶色" oninput="state.chars[${i}].eyes=this.value" style="width:100%"/></div>
+      </div>
+      <div class="field-row"><div class="field-label">性格</div><textarea class="field-val" oninput="state.chars[${i}].personality=this.value" placeholder="性格の特徴…">${c.personality}</textarea></div>
+      <div class="field-row"><div class="field-label">背景・経歴</div><textarea class="field-val" oninput="state.chars[${i}].background=this.value" placeholder="出自・過去…">${c.background}</textarea></div>
+      <div class="field-row"><div class="field-label">執筆メモ</div><textarea class="field-val" oninput="state.chars[${i}].note=this.value" placeholder="執筆時の注意点…">${c.note||''}</textarea></div>
+    </div>
+    <div class="char-box-footer"><button class="btn btn-xs btn-danger" onclick="removeChar(${i})">削除</button></div>`;
+    grid.appendChild(box);
+  });
+  renderSideChars();
+}
+
+function buildTagsHTML(c,ci){
+  return (c.tags||[]).map((t,ti)=>`<span class="tag ${t.cat}" onclick="removeTag('${c.id}',${ti})" title="クリックで削除">${t.label} ✕</span>`).join('');
+}
+
+function removeTag(charId,idx){
+  const c=state.chars.find(x=>x.id===charId); if(!c) return;
+  c.tags.splice(idx,1); renderCharGrid();
+}
+
+function openTagModal(charId){
+  _tagCharId=charId;
+  const body=document.getElementById('tag-modal-body'); body.innerHTML='';
+  document.getElementById('tag-modal-title').textContent='タグを追加する';
+  // custom input
+  const customRow=document.createElement('div');
+  customRow.innerHTML=`<div class="field-label" style="margin-bottom:4px">カスタムタグ入力</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${Object.entries(TCATS).map(([cat,info])=>`<button class="btn btn-xs" onclick="promptCustomTag('${charId}','${cat}')" style="border-radius:12px" class="${info.color}">${info.label}</button>`).join('')}
+    </div>
+    <div style="margin-top:6px;font-size:11px;color:var(--text3)">カテゴリを選ぶとタグ名を入力できます</div>`;
+  body.appendChild(customRow);
+  // presets by category
+  Object.entries(TCATS).forEach(([cat,info])=>{
+    const sec=document.createElement('div');
+    sec.innerHTML=`<div class="field-label" style="margin-bottom:5px">${info.label}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">${info.presets.map(p=>`<button class="tag-preset-btn ${cat}" onclick="addTag('${charId}','${p}','${cat}')">${p}</button>`).join('')}</div>`;
+    body.appendChild(sec);
+  });
+  document.getElementById('modal-tags').classList.add('open');
+}
+
+function promptCustomTag(charId,cat){
+  const label=prompt(`「${TCATS[cat].label}」カテゴリのタグ名を入力`,''); if(!label) return;
+  addTag(charId,label.trim(),cat);
+}
+
+function addTag(charId,label,cat){
+  const c=state.chars.find(x=>x.id===charId); if(!c) return;
+  c.tags=c.tags||[];
+  if(c.tags.some(t=>t.label===label)) return;
+  c.tags.push({label,cat}); renderCharGrid();
+}
+
+async function aiGenChar(idx){
+  const c=state.chars[idx];
+  const tags=(c.tags||[]).map(t=>t.label).join('、');
+  if(!tags){notify('⚠️ タグを先に追加してください');return;}
+  notify('🤖 AIがキャラクター設定を生成中…');
+  try{
+    const r=await callClaude([{role:'user',content:`以下のタグを持つBL小説キャラクターの設定を生成してください。タグ: ${tags}\n世界観: ${state.worldMemo}\n\n以下の形式でJSON（コードブロックなし、余計なテキストなし）を返してください:\n{"name":"名前（漢字＋読み）","age":"数値+歳","height":"数値+cm","hair":"髪の特徴","eyes":"瞳の色","personality":"2〜3文の性格説明","background":"3〜4文の背景","note":"執筆時の1〜2文のヒント"}`}],buildCtx());
+    let json=r.trim().replace(/^```[a-z]*\n?/,'').replace(/```$/,'').trim();
+    const parsed=JSON.parse(json);
+    Object.assign(c,parsed);
+    renderCharGrid();
+    notify('✅ キャラクター設定を生成しました');
+  }catch(e){notify('❌ 生成に失敗: '+e.message);}
+}
+
+function addChar(){
+  state.chars.push({id:'c'+Date.now(),name:'新キャラクター',role:'その他',emoji:'👤',age:'',height:'',hair:'',eyes:'',personality:'',background:'',note:'',tags:[{label:'その他',cat:'misc'}]});
+  renderCharGrid(); notify('👤 キャラクターを追加しました');
+}
+function removeChar(i){if(!confirm(`「${state.chars[i].name}」を削除しますか？`)) return; state.chars.splice(i,1); renderCharGrid();}
+function cycleEmoji(i){
+  const em=['👤','🌿','⚔️','🌸','🔥','❄️','⚡','🌙','☀️','🦅','🐺','🌊','🌹','💎','🗡️','🧊','🎭','🪷','🌺','🍀'];
+  const cur=em.indexOf(state.chars[i].emoji); state.chars[i].emoji=em[(cur+1)%em.length]; renderCharGrid();
+}
+function renderSideChars(){
+  const con=document.getElementById('side-char-list'); con.innerHTML='';
+  state.chars.forEach(c=>{
+    const d=document.createElement('div');
+    d.style.cssText='padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:12px;line-height:1.7';
+    d.innerHTML=`<div style="font-weight:700;margin-bottom:3px">${c.emoji} ${c.name} <span style="color:var(--text3);font-weight:400">${c.role}</span></div><div style="color:var(--text2)">${(c.personality||'').slice(0,60)}…</div>`;
+    con.appendChild(d);
+  });
+}
+function updateChatButtons(){
+  const b1=document.getElementById('cm-char1'),b2=document.getElementById('cm-char2');
+  if(state.chars[0]) b1.innerHTML=`壁打ち<br>${state.chars[0].emoji} ${state.chars[0].name.split('（')[0]}`;
+  if(state.chars[1]) b2.innerHTML=`壁打ち<br>${state.chars[1].emoji} ${state.chars[1].name.split('（')[0]}`;
+}
+
+// ================================================
+// PLOT
+// ================================================
+function addPlot(tag){
+  const inp=document.getElementById('plot-input'), t=inp.value.trim(); if(!t) return;
+  state.plotItems.unshift({id:'p'+Date.now(),text:t,tag,done:false}); inp.value=''; renderPlotList();
+}
+function renderPlotList(){
+  const con=document.getElementById('plot-list'); con.innerHTML='';
+  const f=state.plotFilter;
+  const items=state.plotItems.filter(p=>f==='all'?!p.done:f==='must'?p.tag==='must'&&!p.done:f==='idea'?p.tag==='idea'&&!p.done:p.done);
+  if(!items.length){con.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">展開メモがありません</div>';return;}
+  items.forEach(p=>{
+    const d=document.createElement('div'); d.className='plot-item'+(p.done?' done':'');
+    d.innerHTML=`<input type="checkbox" class="plot-check" ${p.done?'checked':''} onchange="togglePlot('${p.id}',this.checked)"/>
+      <div class="plot-text">${p.text}</div>
+      <span class="plot-tag-lbl ${p.tag}">${p.tag==='must'?'必須':'アイデア'}</span>
+      <button class="plot-del-btn" onclick="deletePlot('${p.id}')">🗑</button>`;
+    con.appendChild(d);
+  });
+}
+function togglePlot(id,c){const p=state.plotItems.find(x=>x.id===id);if(p){p.done=c;renderPlotList();}}
+function deletePlot(id){state.plotItems=state.plotItems.filter(x=>x.id!==id);renderPlotList();}
+function setPlotFilter(f,btn){
+  state.plotFilter=f;
+  document.querySelectorAll('.plot-filters .btn').forEach(b=>b.style.cssText='');
+  btn.style.background='var(--accent-light)';btn.style.color='var(--accent)';btn.style.borderColor='var(--accent)';
+  renderPlotList();
+}
+async function aiPlotIdeas(){
+  notify('🤖 AIがアイデアを生成中…');
+  try{
+    const ex=state.plotItems.map(p=>p.text).join('\n');
+    const r=await callClaude([{role:'user',content:`既存の展開メモを踏まえて追加するといいアイデアを5つ提案してください。番号付きリストで。\n\n既存メモ:\n${ex||'（なし）'}`}],buildCtx());
+    r.split('\n').filter(l=>/^\d+[.．、]/.test(l.trim())).forEach(l=>{
+      const t=l.replace(/^\d+[.．、]\s*/,'').trim();
+      if(t) state.plotItems.push({id:'p'+Date.now()+Math.random(),text:t,tag:'idea',done:false});
+    });
+    renderPlotList(); notify('✅ アイデアを追加しました');
+  }catch(e){notify('❌ '+e.message);}
+}
+
+// ================================================
+// DRAFT
+// ================================================
+function addDraft(){
+  const id='d'+Date.now();
+  state.drafts.unshift({id,title:'新規下書き',content:'',updatedAt:new Date().toLocaleDateString('ja-JP')});
+  renderDraftList(); openDraft(id);
+}
+function renderDraftList(){
+  const con=document.getElementById('draft-list'); con.innerHTML='';
+  state.drafts.forEach(d=>{
+    const div=document.createElement('div');
+    div.className='draft-item'+(d.id===state.currentDraftId?' active':'');
+    div.innerHTML=`<div class="draft-item-title">${d.title||'無題'}</div><div class="draft-item-meta">${d.updatedAt} · ${(d.content||'').length}字</div>`;
+    div.onclick=()=>openDraft(d.id); con.appendChild(div);
+  });
+}
+function openDraft(id){
+  state.currentDraftId=id; const d=state.drafts.find(x=>x.id===id); if(!d) return;
+  renderDraftList();
+  const m=document.getElementById('draft-main');
+  m.innerHTML=`<div class="draft-toolbar"><input class="draft-title-inp" value="${d.title}" oninput="updateDraftTitle(this.value)" placeholder="タイトル" />
+    <button class="btn btn-sm" onclick="moveDraftToMain()">→ 本文に移動</button>
+    <button class="btn btn-sm btn-danger" onclick="deleteDraft()">削除</button></div>
+    <textarea class="draft-content" id="draft-content" oninput="updateDraftContent(this.value)" placeholder="自由にメモ・下書き…">${d.content}</textarea>`;
+}
+function updateDraftTitle(v){const d=state.drafts.find(x=>x.id===state.currentDraftId);if(d){d.title=v;renderDraftList();}}
+function updateDraftContent(v){const d=state.drafts.find(x=>x.id===state.currentDraftId);if(d){d.content=v;d.updatedAt=new Date().toLocaleDateString('ja-JP');renderDraftList();}}
+function moveDraftToMain(){
+  const d=state.drafts.find(x=>x.id===state.currentDraftId); if(!d) return;
+  if(!state.currentEpId){notify('⚠️ エディタで話を選択してください');return;}
+  const ed=document.getElementById('main-editor');
+  ed.value=(ed.value?ed.value+'\n\n':'')+d.content; onEditorInput(ed);
+  switchTab('editor',document.querySelector('.nav-tab')); notify('✅ 本文に移動しました');
+}
+function deleteDraft(){
+  if(!confirm('この下書きを削除しますか？')) return;
+  state.drafts=state.drafts.filter(d=>d.id!==state.currentDraftId); state.currentDraftId=null;
+  renderDraftList(); document.getElementById('draft-main').innerHTML='<div class="draft-empty"><div class="icon">📝</div><div>下書きを選択または新規作成</div><button class="btn btn-primary btn-sm" onclick="addDraft()">新規作成</button></div>';
+}
+
+// ================================================
+// CHAT
+// ================================================
+function switchChatMode(mode,btn){
+  state.chatMode=mode;
+  document.querySelectorAll('.chat-mode-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  const h={plot:'📖 展開相談 — AIと一緒にストーリーを練ります',char1:`🌿 ${state.chars[0]?.name?.split('（')[0]||'受け'}との壁打ち`,char2:`⚔️ ${state.chars[1]?.name?.split('（')[0]||'攻め'}との壁打ち`};
+  document.getElementById('chat-hdr').textContent=h[mode]; renderChatMessages();
+}
+function renderChatMessages(){
+  const con=document.getElementById('chat-msgs'), hist=state.chatHistory[state.chatMode]||[]; con.innerHTML='';
+  if(!hist.length){
+    const w={plot:'こんにちは！展開について一緒に考えましょう。どんなシーンを書きたいですか？',
+      char1:`${state.chars[0]?.name?.split('（')[0]||'受け'}です…（筆談）「何を話しかけているんですか？」`,
+      char2:`${state.chars[1]?.name?.split('（')[0]||'攻め'}だ。何か用か？`};
+    appendMsg('ai',w[state.chatMode]); return;
+  }
+  hist.forEach(m=>appendMsg(m.role==='user'?'user':'ai',m.content,false));
+  con.scrollTop=con.scrollHeight;
+}
+function appendMsg(type,text,scroll=true){
+  const con=document.getElementById('chat-msgs');
+  const d=document.createElement('div'); d.className=`msg ${type}`;
+  let av=type==='ai'?'🤖':'✍️';
+  if(state.chatMode==='char1'&&type==='ai') av=state.chars[0]?.emoji||'🌿';
+  if(state.chatMode==='char2'&&type==='ai') av=state.chars[1]?.emoji||'⚔️';
+  d.innerHTML=`<div class="msg-av">${av}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  con.appendChild(d); if(scroll) con.scrollTop=con.scrollHeight;
+}
+async function sendChat(){
+  const inp=document.getElementById('chat-inp'), text=inp.value.trim(); if(!text) return; inp.value='';
+  const hist=state.chatHistory[state.chatMode]=state.chatHistory[state.chatMode]||[];
+  hist.push({role:'user',content:text}); appendMsg('user',text);
+  const ld=document.createElement('div'); ld.className='msg ai';
+  ld.innerHTML=`<div class="msg-av">🤖</div><div class="msg-bubble"><span class="spin">⏳</span> 考え中…</div>`;
+  document.getElementById('chat-msgs').appendChild(ld); document.getElementById('chat-msgs').scrollTop=99999;
+  try{
+    const sys={
+      plot:`あなたはBL小説の執筆サポートAIです。${buildCtx()}\nユーザーと一緒に展開を考えてください。`,
+      char1:`あなたはBL小説のキャラクター「${state.chars[0]?.name}」として会話してください。設定: ${state.chars[0]?.personality}。背景: ${state.chars[0]?.background}。このキャラクターは声が出せないので、筆談・身振り・表情で伝えます。（動作）「テキスト」形式で回答。`,
+      char2:`あなたはBL小説のキャラクター「${state.chars[1]?.name}」として会話してください。設定: ${state.chars[1]?.personality}。背景: ${state.chars[1]?.background}。`,
+    };
+    const reply=await callClaude(hist.map(h=>({role:h.role,content:h.content})),sys[state.chatMode]);
+    hist.push({role:'assistant',content:reply}); ld.remove(); appendMsg('ai',reply);
+  }catch(e){ld.remove();appendMsg('ai','❌ エラー: '+e.message);}
+}
+function clearChat(){state.chatHistory[state.chatMode]=[];renderChatMessages();}
+function chatKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
+
+// ================================================
+// RELATION
+// ================================================
+function openRelationModal(){
+  const a=document.getElementById('rel-a'),b=document.getElementById('rel-b');
+  const opts=state.chars.map(c=>`<option value="${c.id}">${c.emoji} ${c.name.split('（')[0]}</option>`).join('');
+  a.innerHTML=opts; b.innerHTML=opts; if(state.chars[1]) b.value=state.chars[1].id;
+  document.getElementById('modal-relation').classList.add('open');
+}
+function saveRelation(){
+  const a=document.getElementById('rel-a').value, b=document.getElementById('rel-b').value, desc=document.getElementById('rel-desc').value.trim();
+  if(!a||!b||!desc){notify('⚠️ すべて入力してください');return;}
+  state.relations.push({a,b,desc}); closeModal('modal-relation'); drawRelation();
+}
+function drawRelation(){
+  const canvas=document.getElementById('relation-canvas'); if(!canvas) return;
+  const ctx=canvas.getContext('2d'); const W=canvas.offsetWidth||600,H=360;
+  canvas.width=W; canvas.height=H;
+  const dk=state.theme==='dark';
+  ctx.fillStyle=dk?'#2a2623':'#ffffff'; ctx.fillRect(0,0,W,H);
+  const nodes={}, n=Math.max(state.chars.length,1);
+  state.chars.forEach((c,i)=>{
+    const a=(2*Math.PI*i/n)-Math.PI/2, r=Math.min(W,H)*0.3;
+    nodes[c.id]={x:W/2+r*Math.cos(a),y:H/2+r*Math.sin(a),char:c};
+  });
+  ctx.font='11px "Zen Kaku Gothic New",sans-serif';
+  state.relations.forEach(rel=>{
+    const a=nodes[rel.a], b=nodes[rel.b]; if(!a||!b) return;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle=dk?'#c48a7a55':'#8b5e5255'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=dk?'#b0a89e':'#6b5f55'; ctx.textAlign='center'; ctx.fillText(rel.desc,(a.x+b.x)/2,(a.y+b.y)/2-6);
+  });
+  Object.values(nodes).forEach(nd=>{
+    ctx.beginPath(); ctx.arc(nd.x,nd.y,34,0,2*Math.PI);
+    ctx.fillStyle=dk?'#3a2a26':'#f0e8e5'; ctx.fill();
+    ctx.strokeStyle=dk?'#c48a7a':'#8b5e52'; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='20px sans-serif'; ctx.textAlign='center'; ctx.fillText(nd.char.emoji,nd.x,nd.y+6);
+    ctx.font='11px "Zen Kaku Gothic New",sans-serif'; ctx.fillStyle=dk?'#e8e0d8':'#2c2520';
+    ctx.fillText(nd.char.name.split('（')[0],nd.x,nd.y+50);
+    ctx.font='10px sans-serif'; ctx.fillStyle=dk?'#b0a89e':'#9a8e85'; ctx.fillText(nd.char.role,nd.x,nd.y+63);
+  });
+}
+window.addEventListener('resize',()=>{ if(document.getElementById('settings-relation')?.classList.contains('active')) drawRelation(); });
+
+// ================================================
+// MODAL / NOTIFY
+// ================================================
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{ if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open'); });
+function notify(msg){
+  const el=document.getElementById('notify'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
