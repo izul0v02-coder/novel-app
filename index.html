@@ -960,22 +960,10 @@ async function autoSyncOnLoad(){
     const remoteUpdated = remoteData.updatedAt ? new Date(remoteData.updatedAt) : new Date(0);
 
     if(remoteUpdated > localUpdated){
-      // クラウドが新しい → 自動で読み込む
-      const apiKey = state.apiKey;
-      Object.assign(state, remoteData);
-      state.apiKey = apiKey;
-      localStorage.setItem('bl_novel_v4', JSON.stringify(state));
-      applyTheme();
-      renderChapterTree();
-      renderCharGrid();
-      renderSideChars();
-      renderPlotList();
-      renderDraftList();
-      loadCurrentEp();
-      fillFields();
-      updateChatButtons();
-      notify('<i class="fa-solid fa-cloud"></i> 最新データをクラウドから読み込みました');
-      setSyncStatus('<i class="fa-solid fa-cloud"></i> クラウドから読込済み', 'var(--accent3)');
+      // クラウドが新しい → 自動上書きせず、バナーで通知して手動判断
+      const localStr = localUpdated.getTime()===0 ? 'ローカルデータなし' : localUpdated.toLocaleString('ja-JP');
+      const remoteStr = remoteUpdated.toLocaleString('ja-JP');
+      showSyncBanner(remoteData, localStr, remoteStr);
     } else {
       setSyncStatus('<i class="fa-solid fa-cloud"></i> 最新', 'var(--accent3)');
       setTimeout(()=>setSyncStatus(''),3000);
@@ -983,6 +971,49 @@ async function autoSyncOnLoad(){
   } catch(e){
     setSyncStatus(''); // エラー時は無視
   }
+}
+
+function showSyncBanner(remoteData, localStr, remoteStr){
+  // 既存バナーがあれば削除
+  document.getElementById('sync-banner')?.remove();
+  const banner = document.createElement('div');
+  banner.id = 'sync-banner';
+  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#4a7c59;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+  banner.innerHTML = `
+    <i class="fa-solid fa-cloud" style="font-size:16px"></i>
+    <span style="flex:1"><b>クラウドに新しいデータがあります</b><br>
+      <span style="font-size:11px;opacity:.85">クラウド: ${remoteStr}　／　ローカル: ${localStr}</span>
+    </span>
+    <button onclick="loadFromBanner()" style="background:#fff;color:#4a7c59;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer"><i class="fa-solid fa-cloud-arrow-down"></i> クラウドを読み込む</button>
+    <button onclick="keepLocalFromBanner()" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer">今のデータを保持</button>
+    <button onclick="document.getElementById('sync-banner').remove()" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;opacity:.7">✕</button>`;
+  document.body.prepend(banner);
+  // remoteDataをバナーに保持
+  banner._remoteData = remoteData;
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 要確認', '#e67e22');
+}
+function loadFromBanner(){
+  const banner = document.getElementById('sync-banner');
+  const remoteData = banner?._remoteData;
+  if(!remoteData) return;
+  const apiKey = state.apiKey;
+  Object.assign(state, remoteData);
+  if(!state.relNodePos) state.relNodePos={};
+  if(!state.mapItems) state.mapItems=[];
+  if(!state.dict) state.dict=[];
+  state.apiKey = apiKey;
+  localStorage.setItem('bl_novel_v4', JSON.stringify(state));
+  applyTheme(); renderChapterTree(); renderCharGrid(); renderSideChars();
+  renderPlotList(); renderDraftList(); loadCurrentEp(); fillFields(); updateChatButtons(); renderDictList();
+  banner.remove();
+  notify('<i class="fa-solid fa-cloud-arrow-down"></i> クラウドから読み込みました');
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 同期済み', 'var(--accent3)');
+}
+function keepLocalFromBanner(){
+  document.getElementById('sync-banner')?.remove();
+  uploadToCloud().then(()=>notify('<i class="fa-solid fa-cloud-arrow-up"></i> ローカルデータをクラウドに保存しました')).catch(()=>{});
+  setSyncStatus('<i class="fa-solid fa-cloud"></i> 最新', 'var(--accent3)');
+  setTimeout(()=>setSyncStatus(''),3000);
 }
 
 // ================================================
@@ -1264,8 +1295,8 @@ function renderChapterTree(){
     hdr.innerHTML=`<span class="ch-toggle${ch.open?' open':''}">▶</span>
       <span class="ch-title-text" title="${ch.title}">${ch.title}</span>
       <span class="ch-actions">
-        <button class="ch-act-btn" onclick="event.stopPropagation();renameChapter(${ci})" title="章名変更">✏️</button>
-        <button class="ch-act-btn" onclick="event.stopPropagation();removeChapter(${ci})" title="削除">✕</button>
+        <button class="ch-act-btn" onclick="event.stopPropagation();renameChapter(${ci})" title="章名変更"><i class="fa-solid fa-pen"></i></button>
+        <button class="ch-act-btn" onclick="event.stopPropagation();removeChapter(${ci})" title="削除"><i class="fa-solid fa-xmark"></i></button>
       </span>`;
     hdr.onclick=()=>{ch.open=!ch.open;renderChapterTree();};
     const epl=document.createElement('div'); epl.className='ep-list'+(ch.open?' open':'');
@@ -1274,8 +1305,8 @@ function renderChapterTree(){
       ei_.className='ep-item'+(state.currentEpId===ep.id?' active':'');
       ei_.innerHTML=`<span class="ep-title" title="${ep.title}">${ep.title}</span>
         <span class="ep-actions">
-          <button class="ch-act-btn" onclick="event.stopPropagation();renameEp(${ci},${ei})" title="話名変更">✏️</button>
-          <button class="ch-act-btn" onclick="event.stopPropagation();removeEp(${ci},${ei})" title="削除">✕</button>
+          <button class="ch-act-btn" onclick="event.stopPropagation();renameEp(${ci},${ei})" title="話名変更"><i class="fa-solid fa-pen"></i></button>
+          <button class="ch-act-btn" onclick="event.stopPropagation();removeEp(${ci},${ei})" title="削除"><i class="fa-solid fa-xmark"></i></button>
         </span>`;
       ei_.onclick=()=>selectEp(ep.id);
       epl.appendChild(ei_);
@@ -1673,9 +1704,8 @@ function extractDialogue(){
   const results=[];
   let m;
   while((m=re.exec(txt))!==null){
-    const line=txt.slice(0,m.index).split('
-').length; // 行番号
-    results.push({line, bracket:m[0][0]==='「'?'「」':'『』', text:m[1].trim()});
+    const lineNum=txt.slice(0,m.index).split('\n').length;
+    results.push({line:lineNum, bracket:m[0][0]==='「'?'「」':'『』', text:m[1].trim()});
   }
 
   const con=document.getElementById('dialogue-list');
@@ -1708,8 +1738,7 @@ function tempoCheck(){
   if(!txt.trim()){notify('<i class="fa-solid fa-triangle-exclamation"></i> 本文が空です');return;}
 
   // 句点・改行で文を分割
-  const sentences=txt.split(/(?<=[。！？
-])/).map(s=>s.trim()).filter(s=>s.length>0);
+  const sentences=txt.split(/(?<=[。！？\n])/).map(s=>s.trim()).filter(s=>s.length>0);
   const con=document.getElementById('tempo-list');
   con.innerHTML='';
 
